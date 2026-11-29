@@ -1,0 +1,124 @@
+<!doctype html>
+<html data-theme="light"><head><meta charset="utf-8"><title>previous versions mockup</title>
+<link rel="stylesheet" href="../../tgdrive/ui/style.css">
+<style>
+  /* mockup sheet only: four frames side by side, each a real 520x540 Vaelo window using the app's own stylesheet */
+  html, body { overflow: auto; height: auto; user-select: auto; }
+  body { background: #e9e9ed; padding: 26px; font-family: var(--font); }
+  .sheet { display: grid; grid-template-columns: repeat(2, 520px); gap: 26px; justify-content: center; }
+  .cap { font: 600 13px var(--font); color: #55565b; margin: 0 0 8px 4px; letter-spacing: .01em; }
+  .frame { position: relative; width: 520px; height: 540px; background: var(--bg); border-radius: 12px; overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,.14), 0 0 0 1px rgba(0,0,0,.08); }
+  .frame .chrome { display: flex; }
+  .frame .page { opacity: 1; transform: none; pointer-events: auto; }
+  .fname { display: flex; align-items: center; gap: 12px; margin: -4px 0 14px; }
+  .fname .doc { width: 34px; height: 42px; border-radius: 5px; background: #fff; border: 1.5px solid var(--line); position: relative; flex: none; }
+  .fname .doc::after { content: "PDF"; position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font: 700 8px var(--font); color: var(--red); }
+  .fname b { display: block; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .fname small { display: block; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+  .tag { font: 600 12px var(--font); color: var(--ink-3); padding: 0 4px; }
+  .pill.dark { background: var(--btn-bg); color: var(--btn-ink); }
+  .acts { display: flex; gap: 8px; }
+  .mini { width: 120px; } .mini .track { height: 5px; border-radius: 9px; background: var(--track); overflow: hidden; margin-top: 6px; }
+  .mini .track i { display: block; height: 100%; width: 42%; background: var(--blue); border-radius: 9px; }
+  .mini span { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .r.sel { background: color-mix(in srgb, var(--blue) 7%, transparent); }
+  /* Finder frame */
+  .finder { position: absolute; inset: 0; background: #fff; }
+  .finder .bar { position: absolute; left: 0; right: 0; top: 0; height: 52px; border-bottom: 1px solid #e5e5e8; background: #f6f6f7; display: flex; align-items: center; padding-left: 92px; font: 600 14px var(--font); }
+  .finder .side { position: absolute; left: 0; top: 52px; bottom: 0; width: 150px; background: #f2f2f4; border-right: 1px solid #e5e5e8; padding: 14px 10px; font-size: 13px; color: #3a3a3f; }
+  .finder .side div { padding: 5px 8px; border-radius: 6px; } .finder .side .on { background: #dcdce1; }
+  .finder .side small { display: block; color: #8a8b90; font: 600 11px var(--font); padding: 10px 8px 4px; }
+  .finder .files { position: absolute; left: 150px; right: 0; top: 52px; padding: 8px 0; font-size: 13px; }
+  .finder .files div { padding: 5px 18px; display: flex; gap: 10px; align-items: center; }
+  .finder .files .hl { background: #0a7aff; color: #fff; }
+  .ic16 { width: 14px; height: 17px; border-radius: 2px; background: #fff; border: 1px solid #c9c9cf; flex: none; }
+  .menu { position: absolute; left: 245px; top: 120px; width: 232px; padding: 5px; border-radius: 10px; background: rgba(246,246,248,.97);
+    box-shadow: 0 10px 30px rgba(0,0,0,.22), 0 0 0 .5px rgba(0,0,0,.18); font: 13px var(--font); color: #1d1d1f; }
+  .menu div { padding: 3.5px 10px; border-radius: 5px; } .menu hr { border: 0; border-top: 1px solid #dcdce0; margin: 5px 8px; }
+  .menu .act { background: #0a7aff; color: #fff; }
+  .hand.note1 { right: 26px; bottom: 80px; width: 210px; }
+  .legend { max-width: 1066px; margin: 22px auto 0; font: 14px/21px var(--font); color: #3a3a3f; }
+  .legend b { font-weight: 600; }
+</style></head>
+<body>
+<div class="sheet">
+
+  <!-- 1. how you get there -->
+  <div><div class="cap">1 · right-click a file in the vaelo drive</div>
+  <div class="frame"><div class="finder">
+    <div class="chrome"><i></i><i></i><i></i></div>
+    <div class="bar">Vaelo Dev</div>
+    <div class="side"><small>Locations</small><div class="on">Vaelo Dev</div><div>Desktop</div><div>Documents</div><div>Downloads</div></div>
+    <div class="files">
+      <div><span class="ic16"></span>invoice-oct.pdf</div>
+      <div class="hl"><span class="ic16"></span>report.pdf</div>
+      <div><span class="ic16"></span>notes.txt</div>
+      <div><span class="ic16"></span>photo-0412.jpg</div>
+    </div>
+    <div class="menu">
+      <div>Open</div><div>Open With</div><hr>
+      <div>Move to Trash</div><hr>
+      <div>Get Info</div><div>Rename</div><div>Duplicate</div><hr>
+      <div>Remove Download</div>
+      <div class="act">Previous Versions…</div><hr>
+      <div>Copy “report.pdf”</div><div>Share…</div>
+    </div>
+    <div class="hand note1">only shows when a file<br>has older versions</div>
+  </div></div></div>
+
+  <!-- 2. the list -->
+  <div><div class="cap">2 · vaelo opens on that file's versions</div>
+  <div class="frame"><div class="chrome"><i></i><i></i><i></i></div>
+    <div class="page left" style="padding-bottom:22px">
+      <h1 style="margin-top:2px">previous versions</h1>
+      <div class="fname"><span class="doc"></span><div><b>report.pdf</b><small>in documents · 2.4 mb</small></div></div>
+      <div class="scroll"><div class="list">
+        <div class="r"><div class="t">now<small>today 19:12 · 2.4 mb</small></div><span class="tag">current</span></div>
+        <div class="r"><div class="t">today 14:32<small>1.9 mb</small></div><div class="acts"><button class="pill">open</button><button class="pill dark">restore</button></div></div>
+        <div class="r"><div class="t">yesterday 18:05<small>1.8 mb</small></div><div class="mini"><span>getting it from telegram… 42%</span><div class="track"><i></i></div></div></div>
+        <div class="r"><div class="t">27 nov 09:12<small>1.2 mb · was called draft.pdf</small></div><div class="acts"><button class="pill">open</button><button class="pill dark">restore</button></div></div>
+      </div>
+      <div class="note" style="margin-top:12px">restoring never loses anything: the current version moves into this list. versions are kept for at least 30 days.</div>
+      </div>
+      <div class="cta" style="margin-top:10px;flex-direction:row;justify-content:space-between"><button class="link" style="font-size:15px">done</button></div>
+    </div>
+  </div></div>
+
+  <!-- 3. restore choice -->
+  <div><div class="cap">3 · restore asks how</div>
+  <div class="frame"><div class="chrome"><i></i><i></i><i></i></div>
+    <div class="page">
+      <h1>restore today 14:32?</h1>
+      <div class="sub">report.pdf · 1.9 mb</div>
+      <div class="body"><div class="cards">
+        <div class="card sel"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/></svg>
+          <div class="t"><b>replace the current one</b><span>report.pdf goes back to this version.<br>the current one stays in the list.</span></div><span class="radio"></span></div>
+        <div class="card"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+          <div class="t"><b>save as a copy</b><span>adds “report (29 nov 14.32).pdf”<br>next to it. nothing else changes.</span></div><span class="radio"></span></div>
+      </div></div>
+      <div class="spacer"></div>
+      <div class="cta"><button class="btn">restore</button><button class="link" style="font-size:15px">cancel</button></div>
+    </div>
+  </div></div>
+
+  <!-- 4. no versions yet -->
+  <div><div class="cap">4 · if its older versions are gone (freed after 30 days)</div>
+  <div class="frame"><div class="chrome"><i></i><i></i><i></i></div>
+    <div class="page">
+      <div class="art small"><svg width="66" height="66" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></div>
+      <h1>no older versions.</h1>
+      <div class="sub">vaelo keeps the old copy each time notes.txt changes, for at least 30 days. changes made before 29 nov weren't kept.</div>
+      <div class="spacer"></div>
+      <div class="cta"><button class="btn small">done</button></div>
+    </div>
+  </div></div>
+
+</div>
+<div class="legend">
+  <b>open</b> downloads that version and opens a read-only copy in its usual app, so you can check it before restoring.
+  <b>restore → replace</b> uploads nothing new: the file points at the old copy again, and today's copy becomes a version.
+  <b>restore → save as a copy</b> makes a new file next to the original. Works the same for big multi-part files.
+  Dark mode follows the Mac like every other Vaelo window.
+</div>
+</body></html>

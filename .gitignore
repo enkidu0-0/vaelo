@@ -1,0 +1,27 @@
+*.pyc
+*.session
+.DS_Store
+.env
+.pytest_cache/
+.unlazy-hook-state.json
+.unlazy/
+.venv/
+__pycache__/
+_build_flags.py
+_secrets_build.py
+build/
+design/reference/
+dist/
+# private working notes (kept on the author's Mac only)
+PLAN.md
+FILEPROVIDER_PLAN.md
+MULTIPART_PLAN.md
+UPLOAD_SPEED_PLAN.md
+GATES.md
+design/DESIGN_BRIEF.md
+# compiled output of the native-drive build scripts
+spike/fileprovider/build/
+spike/fileprovider/VaeloFPExt
+spike/fileprovider/VaeloFPSpike
+*.appex
+launch-kit.md

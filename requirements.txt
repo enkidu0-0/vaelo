@@ -1,0 +1,9 @@
+telethon>=1.36,<2
+cryptg>=0.4
+mfusepy>=1.0
+cryptography>=42
+keyring>=25
+pywebview>=5
+rumps>=0.4
+pyinstaller>=6
+pytest>=8

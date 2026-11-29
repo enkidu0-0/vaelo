@@ -1,0 +1,25 @@
+name: compile-sidebar-symbol
+# Compiles design/symbol/Vaelo.xcassets into Assets.car with Apple's actool, on GitHub's free Mac runner (Xcode is
+# preinstalled there). Contributors and the maintainer never need Xcode. Download the artifact and commit it to
+# spike/fileprovider/Assets.car (build.sh copies it into the extension when present).
+on:
+  workflow_dispatch:
+  push:
+    paths: ["design/symbol/**", ".github/workflows/symbol.yml"]
+jobs:
+  compile:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile the asset catalog
+        run: |
+          mkdir -p out
+          xcrun actool design/symbol/Vaelo.xcassets \
+            --compile out --platform macosx --minimum-deployment-target 13.0 \
+            --output-format human-readable-text --output-partial-info-plist out/partial.plist
+          ls -la out
+          xcrun assetutil --info out/Assets.car | head -60
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vaelo-symbol-assets
+          path: out/

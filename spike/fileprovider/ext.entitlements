@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>com.apple.security.app-sandbox</key><true/>
+<key>com.apple.security.application-groups</key><array><string>group.app.vaelo.fpspike</string></array>
+<!-- the sandboxed extension may look at, and connect to, the drive engine's socket in the app's support folder -->
+<key>com.apple.security.temporary-exception.sbpl</key><array>
+  <string>(allow file-read-metadata (regex #"^/Users/[^/]+/Library/Application Support/(TGDrive-dev|Vaelo)(/fp\.sock)?$"))</string>
+  <string>(allow network-outbound (regex #"^/Users/[^/]+/Library/Application Support/(TGDrive-dev|Vaelo)/fp\.sock$"))</string>
+</array>
+</dict></plist>
