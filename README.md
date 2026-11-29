@@ -4,6 +4,8 @@
 sidebar**, like iCloud Drive or Dropbox. You don't need a storage plan or a server. Files are encrypted on your Mac with
 AES-256-GCM before anything is uploaded, so Telegram only ever stores random-looking chunks.
 
+<p align="center"><img src="docs/demo.gif" width="760" alt="Vaelo demo: a file uploads to Telegram, then Finder's right-click Previous Versions restores an older copy"></p>
+
 > **Status: early / experimental (v0.1).** It works end to end on macOS 15 (Apple Silicon), but it has only been tested on
 > the author's Macs. Keep another copy of anything important.
 
