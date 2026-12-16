@@ -51,6 +51,20 @@ const MockAPI = (() => {
     async reveal_recovery() { return { ok: true, key }; },
     async add_shortcut() { await sleep(300); return { ok: true, path: "~/Desktop/Vaelo" }; },
     async logout() { return { ok: true }; },
+    async import_state() {
+      const k = Q.get("mock"), done = { state: "done", names: ["saved messages"], total: 1652, imported: 1610, skipped: 31, failed: 11, bytes: 4.2e9, problems: [] };
+      if (k === "idone") return { ok: true, running: false, status: done, drive: true };
+      if (k === "iwait") return { ok: true, running: true, drive: true, status: { ...done, state: "waiting", why: "slow", wait_s: 38, imported: 1024, skipped: 0, failed: 0, names: ["saved messages", "design team", "flat 4b"] } };
+      if (this._job) { const n = Math.min(1652, Math.round((Date.now() - this._job) / 3)); return n < 1652 ? { ok: true, running: true, drive: true, status: { ...done, state: "running", imported: n, skipped: 0, failed: 0 } } : { ok: true, running: false, drive: true, status: done }; }
+      return { ok: true, running: false, status: null, drive: true };
+    },
+    async import_sources() { this._ir = { sources: [{ key: "self", name: "saved messages", kind: "self" }, { key: "g:1", name: "Design Team", kind: "group" }, { key: "g:2", name: "Flat 4B", kind: "group" }, { key: "c:3:1", name: "Paid Course", kind: "channel", protected: true }, { key: "c:4:1", name: "Movie Club", kind: "channel" }, { key: "u:5:1", name: "Sam", kind: "chat" }, { key: "c:6:1", name: "Recipes", kind: "channel" }] }; return { ok: true, id: "s" }; },
+    async import_counts(key) { this._ir = { counts: key === "self" ? { photos: 800, videos: 200, documents: 200, audio: 40 } : { photos: 300, videos: 12, documents: 100, audio: 0 } }; return { ok: true, id: "c" }; },
+    async import_result() { await sleep(400); return { ok: true, done: true, ...this._ir }; },
+    async import_start() { this._job = Date.now(); return { ok: true }; },
+    async import_stop() { this._job = 0; return { ok: true }; },
+    async import_dismiss() { this._job = 0; return { ok: true }; },
+    async import_show() { return { ok: true }; },
     async versions_list() {
       const vs = Q.get("mock") === "noversions" ? [] : [{ id: 3, when: "today 14:32", stamp: "29 nov 14.32", size: 1900000, old_name: "" }, { id: 2, when: "yesterday 18:05", stamp: "28 nov 18.05", size: 1800000, old_name: "" }, { id: 1, when: "27 nov 09:12", stamp: "27 nov 09.12", size: 1200000, old_name: "draft.pdf" }];
       return { ok: true, name: "report.pdf", folder: "Documents", size: 2400000, busy: false, now: "today 19:12", versions: vs, since: "29 nov" };

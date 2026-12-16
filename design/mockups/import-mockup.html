@@ -1,0 +1,107 @@
+<!doctype html>
+<html data-theme="light"><head><meta charset="utf-8"><title>import from telegram mockup</title>
+<link rel="stylesheet" href="../../tgdrive/ui/style.css">
+<style>
+  /* mockup sheet only: real 520x540 Vaelo windows using the app's own stylesheet. every name and number is invented. */
+  html, body { overflow: auto; height: auto; user-select: auto; }
+  body { background: #e9e9ed; padding: 26px; font-family: var(--font); }
+  .sheet { display: grid; grid-template-columns: repeat(2, 520px); gap: 26px; justify-content: center; }
+  .cap { font: 600 13px var(--font); color: #55565b; margin: 0 0 8px 4px; }
+  .frame { position: relative; width: 520px; height: 540px; background: var(--bg); border-radius: 12px; overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,.14), 0 0 0 1px rgba(0,0,0,.08); }
+  .frame .chrome { display: flex; }
+  .frame .page { opacity: 1; transform: none; pointer-events: auto; }
+  .chips { display: flex; gap: 8px; margin-bottom: 12px; flex: none; }
+  .list .r .check { margin: 0; flex: none; }
+  .list .r.off { opacity: .45; }
+  .picklist .r { padding-top: 7px; padding-bottom: 7px; min-height: 0; }
+  .list .r.sel { background: color-mix(in srgb, var(--blue) 7%, transparent); }
+  .count { font: 500 14px var(--font); color: var(--ink-2); font-variant-numeric: tabular-nums; flex: none; }
+  .count .spinner { width: 12px; height: 12px; }
+  .btn.gray { min-width: 120px; }
+  .desk { position: absolute; inset: 0; background: linear-gradient(#cfd8e6, #e4e8f0); }
+  .mbar { height: 30px; background: rgba(255,255,255,.7); display: flex; justify-content: flex-end; gap: 18px; align-items: center; padding: 0 16px; font: 13px var(--font); color: #1d1d1f; }
+  .mbar .mi { background: rgba(0,0,0,.12); border-radius: 5px; padding: 2px 8px; font-weight: 600; }
+  .menu { position: absolute; width: 260px; padding: 5px; border-radius: 10px; background: rgba(246,246,248,.97);
+    box-shadow: 0 10px 30px rgba(0,0,0,.22), 0 0 0 .5px rgba(0,0,0,.18); font: 14px var(--font); color: #1d1d1f; }
+  .menu.mm { right: 64px; top: 34px; }
+  .menu div { padding: 4px 10px; border-radius: 5px; } .menu hr { border: 0; border-top: 1px solid #dcdce0; margin: 5px 8px; }
+  .menu .act { background: #0a7aff; color: #fff; }
+  .menu .st b { display: flex; align-items: center; gap: 8px; } .menu .st b i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .menu .st small { display: block; color: #6b6b70; font-size: 12px; }
+  .hand.note1 { left: 60px; top: 300px; width: 220px; }
+  .finder { position: absolute; inset: 0; background: #fff; color: #1d1d1f; }
+  .finder .chrome { display: flex; }
+  .finder .bar { position: absolute; left: 0; right: 0; top: 0; height: 52px; border-bottom: 1px solid #e5e5e8; background: #f6f6f7; display: flex; align-items: center; padding-left: 92px; font: 600 14px var(--font); margin: 0; }
+  .finder .side { position: absolute; left: 0; top: 52px; bottom: 0; width: 140px; background: #f2f2f4; border-right: 1px solid #e5e5e8; padding: 14px 10px; font-size: 13px; color: #3a3a3f; }
+  .finder .side div { padding: 5px 8px; border-radius: 6px; } .finder .side .on { background: #dcdce1; }
+  .finder .side small { display: block; color: #8a8b90; font: 600 11px var(--font); padding: 10px 8px 4px; }
+  .finder .files { position: absolute; left: 140px; right: 0; top: 52px; padding: 8px 0; font-size: 13px; }
+  .finder .files div { padding-top: 5px; padding-bottom: 5px; display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+  .finder .files div:nth-child(even) { background: #f7f7f9; }
+  .tri { width: 10px; color: #8a8b90; font-size: 11px; flex: none; }
+  .ic16 { width: 14px; height: 17px; border-radius: 2px; background: #fff; border: 1px solid #c9c9cf; flex: none; }
+  .fold { width: 17px; height: 13px; border-radius: 2px; background: #6db7f5; flex: none; }
+  .legend { max-width: 1066px; margin: 22px auto 0; font: 14px/21px var(--font); color: #3a3a3f; }
+</style></head>
+<body><div class="sheet">
+<div><div class="cap">1 · from the menu bar</div><div class="frame"><div class="desk"><div class="mbar"><span class="mi">vaelo</span><span>Thu 29 Jan 14:20</span></div>
+      <div class="menu mm"><div class="st"><b><i></i>connected</b><small>everything is uploaded</small></div><hr>
+      <div class="">open drive</div><div class="">pause uploads</div><div class="">settings…</div><div class="act">import from telegram…</div><hr><div class="">quit vaelo</div></div>
+      <div class="hand note1">new line. does nothing<br>until you click it</div></div></div></div>
+<div><div class="cap">2 · or from settings</div><div class="frame"><div class="chrome"><i></i><i></i><i></i></div><div class="page left" style="padding-bottom:16px">
+      <h1 style="margin-top:2px">settings</h1>
+      <div class="scroll"><div class="list">
+      <div class="r"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></svg><div class="t">account<small>+•• ••••• ••210</small></div></div>
+      <div class="r"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3 8.5 12 13l9-4.5L12 4Z"/><path d="m3 12.5 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg><div class="t">storage<small>cache size: 1.2 gb of 5 gb</small></div><button class="pill">clear cache</button></div>
+      <div class="r sel"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg><div class="t">import from telegram<small>bring in files you already keep in your chats. optional.</small></div><button class="pill">choose…</button></div>
+      <div class="r"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><div class="t">backup<small>last backup: 2 h ago</small></div><button class="pill">verify</button></div>
+      <div class="r"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3 8.5 12 13l9-4.5L12 4Z"/><path d="m3 12.5 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg><div class="t">upload speed<small>leave room for calls and browsing</small></div><button class="pill">full speed</button></div>
+      </div></div>
+      <div class="cta" style="margin-top:14px"><button class="btn gray">done</button></div></div></div></div>
+<div><div class="cap">3 · pick chats. nothing is ticked for you</div><div class="frame"><div class="chrome"><i></i><i></i><i></i></div><div class="page left" style="padding-bottom:16px">
+      <h1 style="margin:2px 0 12px">import from telegram</h1><div class="chips"><button class="pill dark">everything</button><button class="pill">photos</button><button class="pill">videos</button><button class="pill">documents</button><button class="pill">audio</button></div>
+      <div class="scroll"><div class="list picklist"><div class="r"><span class="check"><i><svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 7.5 3 3 6-7"/></svg></i></span><div class="t">saved messages<small>your own notes and uploads</small></div><span class="count"></span></div><div class="r"><span class="check"><i><svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 7.5 3 3 6-7"/></svg></i></span><div class="t">design team<small>group</small></div><span class="count"></span></div><div class="r"><span class="check"><i><svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 7.5 3 3 6-7"/></svg></i></span><div class="t">flat 4b<small>group</small></div><span class="count"></span></div><div class="r off"><span class="check"><i><svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 7.5 3 3 6-7"/></svg></i></span><div class="t">paid course<small>this chat doesn't allow copying</small></div><span class="count"></span></div><div class="r"><span class="check"><i><svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 7.5 3 3 6-7"/></svg></i></span><div class="t">movie club<small>channel</small></div><span class="count"></span></div><div class="r"><span class="check"><i><svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 7.5 3 3 6-7"/></svg></i></span><div class="t">sam<small>chat</small></div><span class="count"></span></div><div class="r"><span class="check"><i><svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 7.5 3 3 6-7"/></svg></i></span><div class="t">recipes<small>channel</small></div><span class="count"></span></div></div></div>
+      <div class="cta" style="margin-top:12px"><button class="btn" disabled>pick at least one</button><button class="link" style="font-size:15px">cancel</button></div></div></div></div>
+<div><div class="cap">4 · counts appear only for what you tick</div><div class="frame"><div class="chrome"><i></i><i></i><i></i></div><div class="page left" style="padding-bottom:16px">
+      <h1 style="margin:2px 0 12px">import from telegram</h1><div class="chips"><button class="pill dark">everything</button><button class="pill">photos</button><button class="pill">videos</button><button class="pill">documents</button><button class="pill">audio</button></div>
+      <div class="scroll"><div class="list picklist"><div class="r"><span class="check on"><i><svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 7.5 3 3 6-7"/></svg></i></span><div class="t">saved messages<small>your own notes and uploads</small></div><span class="count">1,240 files</span></div><div class="r"><span class="check on"><i><svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 7.5 3 3 6-7"/></svg></i></span><div class="t">design team<small>group</small></div><span class="count">412 files</span></div><div class="r"><span class="check on"><i><svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 7.5 3 3 6-7"/></svg></i></span><div class="t">flat 4b<small>group</small></div><span class="count"><span class="spinner"></span>counting</span></div><div class="r off"><span class="check"><i><svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 7.5 3 3 6-7"/></svg></i></span><div class="t">paid course<small>this chat doesn't allow copying</small></div><span class="count"></span></div><div class="r"><span class="check"><i><svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 7.5 3 3 6-7"/></svg></i></span><div class="t">movie club<small>channel</small></div><span class="count"></span></div><div class="r"><span class="check"><i><svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 7.5 3 3 6-7"/></svg></i></span><div class="t">sam<small>chat</small></div><span class="count"></span></div><div class="r"><span class="check"><i><svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 7.5 3 3 6-7"/></svg></i></span><div class="t">recipes<small>channel</small></div><span class="count"></span></div></div></div>
+      <div class="cta" style="margin-top:12px"><button class="btn" disabled>counting…</button><button class="link" style="font-size:15px">cancel</button></div></div></div></div>
+<div><div class="cap">5 · one warning before anything moves</div><div class="frame"><div class="chrome"><i></i><i></i><i></i></div><div class="page">
+  <div class="art small"><svg width="66" height="66" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 7.7-1.5"/></svg></div>
+  <h1>these stay<br>unencrypted.</h1>
+  <p class="sub" style="max-width:380px">they're already readable in telegram, and importing doesn't change that. files you add to vaelo yourself are always encrypted.</p>
+  <div class="body"><div class="note"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg><span>telegram copies them into vaelo's own group. nothing is downloaded, and your chats aren't touched.</span></div></div>
+  <div class="spacer"></div>
+  <div class="cta"><button class="btn">import 1,652 files</button><button class="link" style="font-size:15px">back</button></div></div></div></div>
+<div><div class="cap">6 · running</div><div class="frame"><div class="chrome"><i></i><i></i><i></i></div><div class="page">
+      <h1>importing.</h1>
+      <p class="sub">from saved messages, design team and flat 4b</p>
+      <div class="body"><div class="bar"><div class="track"><div class="fill" style="width:75%"></div></div><b>75%</b></div>
+      <div class="bar-label">1,240 of 1,652 files</div></div>
+      <div class="spacer"></div>
+      <div class="cta"><button class="btn gray">stop</button><div class="hint">you can close this window, it keeps going.<br></div><div class="hint" style="margin-top:-8px">stopping keeps what's already imported.</div></div></div></div></div>
+<div><div class="cap">7 · when telegram says slow down</div><div class="frame"><div class="chrome"><i></i><i></i><i></i></div><div class="page">
+      <h1>importing.</h1>
+      <p class="sub">from saved messages, design team and flat 4b</p>
+      <div class="body"><div class="bar"><div class="track"><div class="fill" style="width:62%"></div></div><b>62%</b></div>
+      <div class="bar-label">1,024 of 1,652 files</div><div class="note blue" style="margin-top:6px"><span>telegram asked to slow down. continuing in 38 s.</span></div></div>
+      <div class="spacer"></div>
+      <div class="cta"><button class="btn gray">stop</button><div class="hint">you can close this window, it keeps going.<br></div><div class="hint" style="margin-top:-8px">stopping keeps what's already imported.</div></div></div></div></div>
+<div><div class="cap">8 · finished</div><div class="frame"><div class="chrome"><i></i><i></i><i></i></div><div class="page">
+  <div class="art small" style="margin-bottom:8px"><svg width="44" height="44" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="var(--green)"/><path d="m7.5 12.5 3 3 6-6.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <h1>done.</h1>
+  <p class="sub">your files are in the drive, in a folder called<br>“from telegram (not encrypted)”.</p>
+  <div class="body"><div class="list" style="width:100%">
+    <div class="r"><div class="t">imported<small>4.2 gb</small></div><span class="count">1,610</span></div>
+    <div class="r"><div class="t">already there<small>imported before, left as they are</small></div><span class="count">31</span></div>
+    <div class="r"><div class="t">couldn't copy<small>deleted in the chat before vaelo reached them</small></div><span class="count">11</span></div>
+  </div></div>
+  <div class="spacer" style="height:18px"></div>
+  <div class="cta"><button class="btn">show in finder</button><button class="link" style="font-size:15px">done</button></div></div></div></div>
+<div><div class="cap">9 · in finder</div><div class="frame"><div class="finder"><div class="chrome"><i></i><i></i><i></i></div><div class="bar">Vaelo Dev</div>
+      <div class="side"><small>Locations</small><div class="on">Vaelo Dev</div><div>Desktop</div><div>Documents</div><div>Downloads</div></div>
+      <div class="files"><div class="" style="padding-left:14px"><span class="tri">▾</span><span class="fold"></span>From Telegram (not encrypted)</div><div class="" style="padding-left:32px"><span class="tri">▾</span><span class="fold"></span>Saved Messages</div><div class="" style="padding-left:50px"><span class="tri">▾</span><span class="fold"></span>2025</div><div class="" style="padding-left:68px"><span class="tri"></span><span class="ic16"></span>holiday.mp4</div><div class="" style="padding-left:68px"><span class="tri"></span><span class="ic16"></span>holiday 2.mp4</div><div class="" style="padding-left:68px"><span class="tri"></span><span class="ic16"></span>invoice-may.pdf</div><div class="" style="padding-left:68px"><span class="tri"></span><span class="ic16"></span>Photo 2025-03-04 14.22.jpg</div><div class="" style="padding-left:68px"><span class="tri"></span><span class="ic16"></span>Voice 2025-05-02 09.10.ogg</div><div class="" style="padding-left:50px"><span class="tri">▸</span><span class="fold"></span>2024</div><div class="" style="padding-left:32px"><span class="tri">▸</span><span class="fold"></span>Design Team</div><div class="" style="padding-left:32px"><span class="tri">▸</span><span class="fold"></span>Flat 4B</div><div class="" style="padding-left:14px"><span class="tri">▸</span><span class="fold"></span>Documents</div><div class="" style="padding-left:14px"><span class="tri"></span><span class="ic16"></span>notes.txt</div></div></div></div></div>
+</div>
+<div class="legend"><b>optional:</b> nothing is imported unless you open this and pick chats. <b>sizes</b> show only at the end, because telegram gives a file count up front but not a total size. <b>files</b> are grouped by chat, then by year, and a repeated name gets a number.</div>
+</body></html>

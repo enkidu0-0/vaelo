@@ -1,6 +1,7 @@
 """Encrypted-chunk disk cache + decrypting reads.
 
-Disk layout: <root>/<msg_id>/<chunk index>  - ENCRYPTED bytes, so no plaintext of uploaded files is left on disk.
+Disk layout: <root>/<msg_id>/<chunk index>  - the bytes as Telegram stores them: ENCRYPTED for files added to Vaelo, so no
+plaintext of those is left on disk. Files imported from other chats are not encrypted anywhere and are cached as they are.
 `read()` turns a plaintext byte range into the right encrypted chunks (cache first, else Telegram via the
 bridge), decrypts and verifies each one, and cuts out exactly the requested bytes. Sequential reads trigger
 prefetch of the next chunks - that is what makes video playback smooth.
@@ -165,16 +166,21 @@ class ChunkCache:
 
     # ---------- the read ----------
     def read(self, node: dict, file_key: bytes, offset: int, length: int) -> bytes:
-        """`length` plaintext bytes at `offset` (clipped to the file). Raises crypto.InvalidTag on corruption."""
+        """`length` plaintext bytes at `offset` (clipped to the file). Raises crypto.InvalidTag on corruption.
+        file_key None = a file imported from another chat: stored unencrypted, returned as it is."""
         size = node["size"]
         if offset < 0 or length <= 0 or offset >= size:
             return b""
         end = min(offset + length, size)
         uid = node["file_uid"]
         parts = self._parts(node)                         # looked up once per read, not once per chunk
-        n = crypto.chunk_count(size)
-        first, last = offset // CHUNK_PLAIN, (end - 1) // CHUNK_PLAIN
-        total_enc = crypto.enc_size(size)
+        plain = file_key is None
+        if plain and node.get("key_wrapped"):
+            raise crypto.InvalidTag()                     # an encrypted file without its key: never hand out ciphertext
+        step = CHUNK_ENC if plain else CHUNK_PLAIN        # file bytes held by one stored chunk
+        total_enc = size if plain else crypto.enc_size(size)
+        n = -(-size // CHUNK_ENC) if plain else crypto.chunk_count(size)
+        first, last = offset // step, (end - 1) // step
         out = []
         # a range that needs several chunks: fetch the missing ones at the same time (one at a time costs a full Telegram round trip
         # each - a cold 4 MiB read took 9-12 s that way). Results are collected in order below.
@@ -190,13 +196,16 @@ class ChunkCache:
             if len(blob) != expect:                       # truncated/oversized chunk: refuse, and don't keep it
                 self.drop_chunk(m, j)
                 raise crypto.InvalidTag()
+            if plain:
+                out.append(blob)
+                continue
             try:
                 out.append(crypto.decrypt_chunk(file_key, uid, i, blob, last=(i == n - 1)))
             except crypto.InvalidTag:
                 self.drop_chunk(m, j)                     # maybe a bad download; the next read fetches it again
                 raise
         data = b"".join(out)
-        start = offset - first * CHUNK_PLAIN
+        start = offset - first * step
         track = (node.get("id"), node["msg_id"])          # per file version
         with self._mu:
             sequential = self._last_end.get(track) == offset or offset == 0

@@ -185,7 +185,7 @@ def run(selftest: bool = False, snapshot_dir: str | None = None) -> int:
     class Controller(NSObject):
         def initWithMenu_(self, menu):
             self = objc.super(Controller, self).init()
-            self.menu, self.view, self.child = menu, None, None
+            self.menu, self.view, self.child, self.page = menu, None, None, None
             self.problem_items, self.rows, self.alerted = [], [], set()
             return self
 
@@ -274,13 +274,21 @@ def run(selftest: bool = False, snapshot_dir: str | None = None) -> int:
             note("settings")
             self.openPage_("settings")
 
+        def importFiles_(self, _s):
+            note("import")
+            self.openPage_("import")
+
         def openPage_(self, page):
             if self.child is not None and self.child.poll() is None:          # already open: bring it to the front
+                if page != self.page and {page, self.page} <= {"settings", "import"}:
+                    self.child.terminate()                                   # an ordinary window on another page: swap it
+                    self.child, self.page = subprocess.Popen(settings_command(page)), page
+                    return
                 app = NSRunningApplication.runningApplicationWithProcessIdentifier_(self.child.pid)
                 if app is not None:
                     app.activateWithOptions_(2)
                 return
-            self.child = subprocess.Popen(settings_command(page))
+            self.child, self.page = subprocess.Popen(settings_command(page)), page
 
         def quit_(self, _s):
             lock.release()
@@ -307,6 +315,7 @@ def run(selftest: bool = False, snapshot_dir: str | None = None) -> int:
     row("open drive", "folder", "openDrive:")
     ctl.primary = row("pause uploads", "pause.circle", "primary:")
     row("settings…", "gearshape", "settings:")
+    row("import from telegram…", "square.and.arrow.down", "importFiles:")
     menu.addItem_(NSMenuItem.separatorItem())
     row("quit vaelo", "power", "quit:")
 

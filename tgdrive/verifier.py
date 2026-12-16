@@ -115,7 +115,7 @@ class Verifier(threading.Thread):
                 sample = random.sample(rows, min(SAMPLE_FILES, len(rows)))
                 good = 0
                 for r in sample:
-                    key = crypto.unwrap(self._master, r["key_wrapped"], r["file_uid"])
+                    key = crypto.unwrap(self._master, r["key_wrapped"], r["file_uid"]) if r["key_wrapped"] else None
                     data = self.cache.read(r, key, 0, min(SAMPLE_BYTES, r["size"]))
                     good += len(data) == min(SAMPLE_BYTES, r["size"])
                 out["sampled"], out["sample_ok"] = len(sample), good

@@ -379,7 +379,8 @@ class FpServer(threading.Thread):
             with open(staging, "rb") as f:                  # not uploaded yet: the local copy is the truth
                 f.seek(off)
                 return {"ok": True}, f.read(ln)
-        if not node.get("msg_id") or not node.get("key_wrapped"):
+        if not node.get("msg_id"):
             return {"ok": False, "error": "unavailable"}, b""
-        key = crypto.unwrap(self._master, node["key_wrapped"], node["file_uid"])
+        wrapped = node.get("key_wrapped")                   # none = imported from another chat, not encrypted
+        key = crypto.unwrap(self._master, wrapped, node["file_uid"]) if wrapped else None
         return {"ok": True}, self.cache.read(node, key, off, ln)

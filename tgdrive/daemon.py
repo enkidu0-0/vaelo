@@ -140,7 +140,7 @@ def run() -> int:
         os._exit(0)                                  # only reached if FUSE() did not return by itself
     threading.Thread(target=signal_thread, daemon=True, name="signals").start()
 
-    bridge = meta = cache = uploader = backuper = purger = fpserver = verifier = versioner = None
+    bridge = meta = cache = uploader = backuper = purger = fpserver = verifier = versioner = importer = None
     try:
         status.set("starting")
         if not clear_stale_mount(mp):
@@ -205,6 +205,10 @@ def run() -> int:
         versioner = Versioner(meta, cache, master, tracker, paths.STAGING_DIR, paths.VERSIONS_REQUEST, paths.VERSIONS_RESULT,
                               paths.VERSIONS_OPEN_DIR, open_file=shortcut.open_file)
         versioner.start()
+        from .importer import Importer, TelegramSources
+        importer = Importer(meta, TelegramSources(bridge), paths.IMPORT_REQUEST, paths.IMPORT_RESULT, paths.IMPORT_JOB,
+                            paths.IMPORT_STATUS, paths.IMPORT_CANCEL)    # optional: does nothing until the window asks
+        importer.start()
         fs = TgDrive(meta, cache, master, paths.STAGING_DIR, local_dir=paths.LOCAL_DIR, tracker=tracker,
                      on_auth_lost=on_auth_lost)
         fpserver = FpServer(meta, cache, master, paths.FP_SOCKET, fs=fs, problems=lambda: uploader.stuck,
@@ -241,6 +245,8 @@ def run() -> int:
             verifier.stop()
         if versioner is not None:
             versioner.stop()
+        if importer is not None:
+            importer.stop()
         if fpserver is not None:
             fpserver.stop()
         if backuper is not None:                              # one last encrypted backup if anything changed

@@ -121,7 +121,7 @@ class Versioner(threading.Thread):
 
     def _download(self, rid: str, v: dict, dest: str) -> None:
         """Decrypt the whole version into `dest`, reporting progress in the result file."""
-        key = crypto.unwrap(self._master, v["key_wrapped"], v["file_uid"])
+        key = crypto.unwrap(self._master, v["key_wrapped"], v["file_uid"]) if v["key_wrapped"] else None
         tmp = dest + ".part"
         last = 0.0
         with open(tmp, "wb") as out:

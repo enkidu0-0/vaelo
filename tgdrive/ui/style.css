@@ -175,3 +175,13 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px;
 .mini { width: 132px; flex: none; } .mini span { display: block; font-size: 12px; line-height: 15px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .mini .track { height: 5px; border-radius: 9px; background: var(--track); overflow: hidden; margin-top: 6px; }
 .mini .track i { display: block; height: 100%; background: var(--blue); border-radius: 9px; transition: width .25s ease; }
+
+/* import from telegram (design/mockups/import-mockup.html - approved 2026-12-15) */
+.chips { display: flex; gap: 8px; margin-bottom: 12px; flex: none; }
+.picklist .r { padding-top: 7px; padding-bottom: 7px; min-height: 0; }
+.picklist .r.pick { cursor: pointer; } .picklist .r.off { opacity: .45; }
+.list .r .check { margin: 0; flex: none; }
+.count { font: 500 14px var(--font); color: var(--ink-2); font-variant-numeric: tabular-nums; flex: none; }
+.count .spinner { width: 12px; height: 12px; }
+#p-iprogress .btn.gray { min-width: 120px; }
+.art svg.ink { filter: none; }   /* drawn in the text colour already: the line-art inversion would hide it in dark mode */

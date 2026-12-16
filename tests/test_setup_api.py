@@ -307,3 +307,28 @@ def test_when_labels():
     when = setup_app.SetupApi._when
     assert when(now).startswith("today ") and when(now - 86400).startswith("yesterday ")
     assert when(time.mktime((2024, 3, 5, 9, 0, 0, 0, 0, -1))) == "5 mar 2024"
+
+
+def test_import_needs_the_drive_and_keeps_one_job(tmp_path, monkeypatch):
+    import json, time
+    from tgdrive import paths
+    for name in ("STATUS_PATH", "IMPORT_REQUEST", "IMPORT_RESULT", "IMPORT_JOB", "IMPORT_STATUS", "IMPORT_CANCEL"):
+        monkeypatch.setattr(paths, name, tmp_path / name)
+    api = setup_app.SetupApi("import", worker=object())
+    src = [{"key": "self", "name": "saved messages"}]
+    assert api.state()["page"] == "import"
+    assert not api.import_sources()["ok"] and not api.import_start(src, ["photos"])["ok"]       # drive off
+    paths.STATUS_PATH.write_text(json.dumps({"state": "mounted", "updated": time.time()}))
+    assert not api.import_start([], ["photos"])["ok"] and not api.import_start(src, ["nonsense"])["ok"]
+    assert api.import_start(src, ["photos"])["ok"] and not api.import_start(src, ["photos"])["ok"]
+    job = json.loads(paths.IMPORT_JOB.read_text())
+    assert job["sources"] == src and api.import_state() == {"ok": True, "running": True, "status": None, "drive": True}
+    paths.IMPORT_STATUS.write_text(json.dumps({"job": "old", "state": "done"}))                # a previous job's summary
+    assert api.import_state()["status"] is None
+    paths.IMPORT_STATUS.write_text(json.dumps({"job": job["id"], "state": "done", "wait_until": 0}))
+    st = api.import_state()
+    assert not st["running"] and st["status"]["state"] == "done"
+    paths.IMPORT_JOB.unlink()
+    assert api.import_dismiss()["ok"] and api.import_state()["status"] is None
+    api.import_start(src, ["photos"])
+    assert api.import_stop()["ok"] and paths.IMPORT_CANCEL.exists()

@@ -484,6 +484,100 @@ class SetupApi:
             return {"ok": True, "done": False, "sent": res.get("sent", 0), "total": res.get("total", 0)}
         return {"ok": bool(res.get("ok")), "done": True, "error": res.get("error", ""), "name": res.get("name", "")}
 
+    # ---------- import from telegram (optional; the drive does the telegram part) ----------
+    @staticmethod
+    def _drive_up() -> bool:
+        try:
+            st = json.loads(Path(paths.STATUS_PATH).read_text())
+        except (OSError, ValueError):
+            return False
+        return st.get("state") in ("mounted", "uploading") and time.time() - st.get("updated", 0) <= 12
+
+    @staticmethod
+    def _put_json(path, data) -> None:
+        tmp = Path(str(path) + ".tmp")
+        tmp.write_text(json.dumps(data))
+        os.replace(tmp, path)
+
+    def _ask_import(self, **req):
+        if not self._drive_up():
+            return self._err("the drive isn't running. start it from the menu bar, then try again.")
+        if Path(paths.IMPORT_JOB).exists():
+            return self._err("an import is already running.")
+        rid = uuid.uuid4().hex
+        Path(paths.IMPORT_RESULT).unlink(missing_ok=True)
+        self._put_json(paths.IMPORT_REQUEST, dict(req, id=rid))
+        return {"ok": True, "id": rid}
+
+    def import_sources(self):
+        return self._ask_import(op="sources")
+
+    def import_counts(self, key):
+        return self._ask_import(op="counts", source=str(key))
+
+    def import_result(self, rid):
+        try:
+            res = json.loads(Path(paths.IMPORT_RESULT).read_text())
+        except (OSError, ValueError):
+            return {"ok": True, "done": False}
+        if res.get("id") != rid:
+            return {"ok": True, "done": False}
+        return dict(res, done=True)
+
+    def import_start(self, sources, types):
+        from .importer import TYPES
+        types = [t for t in types if t in TYPES]
+        sources = [{"key": str(s["key"]), "name": str(s["name"])} for s in sources]
+        if not sources or not types:
+            return self._err("pick at least one chat.")
+        if not self._drive_up():
+            return self._err("the drive isn't running. start it from the menu bar, then try again.")
+        if Path(paths.IMPORT_JOB).exists():
+            return self._err("an import is already running.")
+        Path(paths.IMPORT_CANCEL).unlink(missing_ok=True)
+        Path(paths.IMPORT_STATUS).unlink(missing_ok=True)
+        self._put_json(paths.IMPORT_JOB, {"id": uuid.uuid4().hex, "sources": sources, "types": types})
+        return {"ok": True}
+
+    def import_state(self):
+        """running = there is a job; status = how far it got (also the summary of a finished one, until dismissed)."""
+        try:
+            job = json.loads(Path(paths.IMPORT_JOB).read_text())
+        except (OSError, ValueError):
+            job = None
+        try:
+            st = json.loads(Path(paths.IMPORT_STATUS).read_text())
+        except (OSError, ValueError):
+            st = None
+        if job and st and st.get("job") != job.get("id"):
+            st = None
+        if st and st.get("state") in ("done", "stopped"):
+            job = None
+        elif not job:
+            st = None
+        wait = max(0, int(st["wait_until"] - time.time())) if st and st.get("wait_until") else 0
+        return {"ok": True, "running": job is not None, "status": st and dict(st, wait_s=wait), "drive": self._drive_up()}
+
+    def import_stop(self):
+        if Path(paths.IMPORT_JOB).exists():
+            Path(paths.IMPORT_CANCEL).write_text("")
+            if not self._drive_up():                         # nobody to stop: just drop the job
+                Path(paths.IMPORT_JOB).unlink(missing_ok=True)
+        return {"ok": True}
+
+    def import_dismiss(self):
+        if not Path(paths.IMPORT_JOB).exists():
+            Path(paths.IMPORT_STATUS).unlink(missing_ok=True)
+        return {"ok": True}
+
+    def import_show(self):
+        """Open the folder the imported files are in."""
+        from . import nativedrive, shortcut
+        from .importer import ROOT_NAME
+        root = Path(nativedrive.drive_path() or paths.MOUNT_POINT)
+        shortcut.open_file(root / ROOT_NAME if (root / ROOT_NAME).exists() else root)
+        return {"ok": True}
+
     def set_cache_limit(self, gb):
         settings.save(cache_limit_gb=max(1, min(200, float(gb))))
         return {"ok": True}
@@ -535,6 +629,8 @@ class SetupApi:
                 self._w.run(bye(), 30)
             except Exception:
                 log.warning("could not end the telegram session remotely", exc_info=True)
+        for p in (paths.IMPORT_JOB, paths.IMPORT_STATUS, paths.IMPORT_REQUEST):    # belong to the account that left
+            Path(p).unlink(missing_ok=True)
         for k in (*keystore.REQUIRED, "account_id", "account_name"):
             keystore.delete(k, self._svc)
         return {"ok": True}
@@ -590,7 +686,7 @@ def run(page: str = "welcome") -> int:
 
     def after_start():
         _style_window(win)
-        if api._page == "versions":
+        if api._page in ("versions", "import"):
             _bring_to_front(win)
         if os.environ.get("TGDRIVE_UI_DEBUG"):                              # diagnostics: what did the page load / do?
             time.sleep(6)

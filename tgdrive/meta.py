@@ -41,6 +41,10 @@ CREATE TABLE IF NOT EXISTS versions (id INTEGER PRIMARY KEY, node_id INTEGER NOT
   mtime REAL, msg_id INTEGER NOT NULL, file_uid BLOB NOT NULL, key_wrapped BLOB NOT NULL, parts_json TEXT NOT NULL,
   replaced_at REAL NOT NULL);
 CREATE INDEX IF NOT EXISTS versions_by_node ON versions(node_id);
+-- "Import from Telegram": which chat message each imported file came from, so importing again skips it. An imported file is
+-- NOT encrypted: its node has a msg_id but no file_uid/key_wrapped. A version row of such a file holds b'' for both.
+CREATE TABLE IF NOT EXISTS imports (src_chat INTEGER NOT NULL, src_msg INTEGER NOT NULL, node_id INTEGER NOT NULL,
+  job TEXT NOT NULL, PRIMARY KEY (src_chat, src_msg));
 CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS parts (node_id INTEGER NOT NULL, idx INTEGER NOT NULL, msg_id INTEGER NOT NULL,
   first_chunk INTEGER NOT NULL, n_chunks INTEGER NOT NULL, PRIMARY KEY (node_id, idx));
@@ -283,6 +287,36 @@ class Meta:
             self._db.executemany("DELETE FROM nodes WHERE id=? AND deleted_at IS NOT NULL", [(i,) for i in ids])
             self._db.executemany("DELETE FROM parts WHERE node_id=?", [(i,) for i in ids])
             self._db.executemany("DELETE FROM inflight WHERE node_id=?", [(i,) for i in ids])
+            self._forget_rows_about(ids)
+
+    def _forget_rows_about(self, ids) -> None:
+        """SQLite can hand a deleted node's id to a new file: nothing that described the old one may survive it."""
+        self._db.executemany("DELETE FROM versions WHERE node_id=?", [(i,) for i in ids])
+        self._db.executemany("DELETE FROM imports WHERE node_id=?", [(i,) for i in ids])
+
+    # ---------- files imported from other chats ----------
+    def imported_job(self, src_chat: int, src_msg: int):
+        """The import job that brought this message in, or None if it isn't in the drive (never imported, or deleted since)."""
+        with self._lock:
+            r = self._one("SELECT i.job FROM imports i JOIN nodes n ON n.id=i.node_id "
+                          "WHERE i.src_chat=? AND i.src_msg=? AND n.deleted_at IS NULL", (src_chat, src_msg))
+            return r["job"] if r else None
+
+    def add_import(self, parent_id: int, name: str, size: int, when: float, msg_id: int, src_chat: int, src_msg: int,
+                   job: str) -> dict:
+        """A file that is already in our group as a plain (unencrypted) message. FileExistsError if the name is taken."""
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                node = self.create(parent_id, name, False, size=size, state="uploaded", msg_id=msg_id, mtime=when,
+                                   ctime=when, up_size=size, up_mtime=when)
+                self._db.execute("INSERT OR REPLACE INTO imports (src_chat, src_msg, node_id, job) VALUES (?,?,?,?)",
+                                 (src_chat, src_msg, node["id"], job))
+                self._db.execute("COMMIT")
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
+            return node
 
     # ---------- upload queue / versions / kv ----------
     def pending_uploads(self) -> list[dict]:
@@ -334,6 +368,7 @@ class Meta:
         """Remove a node outright (local-only junk like .DS_Store; never for real files - those go to the trash)."""
         with self._lock:
             self._db.execute("DELETE FROM nodes WHERE id=?", (node_id,))
+            self._forget_rows_about([node_id])
 
     # ---------- multi-part files ----------
     def parts_of(self, node_id: int) -> list[dict]:
@@ -408,14 +443,14 @@ class Meta:
 
     def _save_version_locked(self, n: dict) -> None:
         """Before a file's Telegram copy is replaced: remember what that copy was, so it can be read back (versions_of)."""
-        if not n["msg_id"] or not n["file_uid"] or not n["key_wrapped"]:
+        if not n["msg_id"]:
             return                                           # nothing in Telegram yet (first upload, or an empty file)
         parts = [[r["msg_id"], r["first_chunk"], r["n_chunks"]]
                  for r in self._all("SELECT * FROM parts WHERE node_id=? ORDER BY idx", (n["id"],))]
         self._db.execute("INSERT INTO versions (node_id, path, size, mtime, msg_id, file_uid, key_wrapped, parts_json, "
                          "replaced_at) VALUES (?,?,?,?,?,?,?,?,?)",
-                         (n["id"], self.path_of(n["id"]), n.get("up_size"), n.get("up_mtime"), n["msg_id"], n["file_uid"],
-                          n["key_wrapped"], json.dumps(parts), time.time()))
+                         (n["id"], self.path_of(n["id"]), n.get("up_size"), n.get("up_mtime"), n["msg_id"], n["file_uid"] or b"",
+                          n["key_wrapped"] or b"", json.dumps(parts), time.time()))
 
     def has_versions(self, node_id: int) -> bool:
         with self._lock:
@@ -464,7 +499,8 @@ class Meta:
                 now = time.time()
                 self._db.execute("UPDATE nodes SET msg_id=?, file_uid=?, key_wrapped=?, size=?, mtime=?, up_size=?, up_mtime=?, "
                                  "generation=generation+1, staging=NULL WHERE id=?",
-                                 (v["msg_id"], v["file_uid"], v["key_wrapped"], v["size"], now, v["size"], now, node_id))
+                                 (v["msg_id"], v["file_uid"] or None, v["key_wrapped"] or None, v["size"], now, v["size"], now,
+                                  node_id))
                 self._db.execute("DELETE FROM parts WHERE node_id=?", (node_id,))
                 self._db.executemany("INSERT INTO parts (node_id, idx, msg_id, first_chunk, n_chunks) VALUES (?,?,?,?,?)",
                                      [(node_id, i, m, f, c) for i, (m, f, c) in enumerate(parts)])

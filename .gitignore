@@ -25,3 +25,6 @@ spike/fileprovider/VaeloFPExt
 spike/fileprovider/VaeloFPSpike
 *.appex
 launch-kit.md
+landing/
+IMPORT_PLAN.md
+CROSS_PLATFORM_PLAN.md

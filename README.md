@@ -26,6 +26,10 @@ alternative · zero-knowledge storage · Python + Swift
   shared pool of connections means small files go up in about a second, even while a big one is uploading.
 - **Previous versions.** Right-click a file in Finder and choose **Previous Versions…** to open, restore or save a copy of
   an older version. Restoring is instant because nothing is uploaded again.
+- **Import from Telegram (optional).** Bring files you already keep in Saved Messages, chats, groups and channels into the
+  drive. Telegram copies them itself, so nothing is downloaded or re-uploaded. **Imported files are not encrypted**: they were
+  already readable in Telegram and stay that way, in a folder called `From Telegram (not encrypted)`. Editing one encrypts
+  the new version.
 - **Upload speed limit**, so uploads don't use up your internet during calls.
 - **Upload problems are never silent.** A file that can't upload gets a red badge in Finder, a notification, and a
   **try again now** button in the menu bar. Losing the internet for a while is not treated as a failure.
@@ -69,6 +73,8 @@ Privacy & Security → Open Anyway**.
 
 ## Honest limits
 - **Speed depends on your internet and on Telegram.** On a typical home line: about 3–4 MB/s up and 2 MB/s down.
+- **One computer per drive, for now.** Don't open the same drive on two computers at once yet: they don't sync with
+  each other, and one can free space the other still uses.
 - **Telegram's terms apply.** Telegram may slow down or restrict accounts that move very large amounts of data. Use it at
   your own risk.
 - **Not audited.** The encryption code is small and well tested, but nobody independent has reviewed it.

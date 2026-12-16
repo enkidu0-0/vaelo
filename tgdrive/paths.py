@@ -35,6 +35,11 @@ VERIFY_RESULT = APP_SUPPORT / "verify.result.json"
 VERSIONS_REQUEST = APP_SUPPORT / "versions.request.json"   # previous-versions window -> the daemon (open / restore / save a copy)
 VERSIONS_RESULT = APP_SUPPORT / "versions.result.json"
 VERSIONS_OPEN_DIR = HOME / "Library" / "Caches" / _DATA / "versions"   # read-only copies of earlier versions, opened to look at
+IMPORT_REQUEST = APP_SUPPORT / "import.request.json"   # import window -> the daemon: list chats / count one chat
+IMPORT_RESULT = APP_SUPPORT / "import.result.json"
+IMPORT_JOB = APP_SUPPORT / "import.job.json"             # what to import; stays until finished, so a restart carries on
+IMPORT_STATUS = APP_SUPPORT / "import.status.json"
+IMPORT_CANCEL = APP_SUPPORT / "import.cancel"
 MENUBAR_LOCK = APP_SUPPORT / "menubar.lock"     # one menu-bar app at a time
 MENUBAR_AGENT = HOME / "Library" / "LaunchAgents" / ("app.vaelo.menubar.dev.plist" if DEV else "app.vaelo.menubar.plist")
 # Native Finder drive (File Provider extension): the extension reaches the engine through this socket. It lives in the app's own

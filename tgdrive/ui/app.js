@@ -5,7 +5,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const I = {
   undo: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/></svg>',
   copy: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
-  clock: '<svg width="66" height="66" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  clock: '<svg class="ink" width="66" height="66" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1" fill="currentColor"/></svg>',
   face: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4.5"/><path d="M9.5 8.5v2.5M15 8.5v2.5M8 15c2.4 2.4 5.6 2.4 8 0M12 7v6"/></svg>',
   layers: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3 8.5 12 13l9-4.5L12 4Z"/><path d="m3 12.5 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>',
@@ -28,6 +28,11 @@ const I = {
   lockTile: '<svg width="76" height="76" viewBox="0 0 76 76" fill="none"><rect x="4" y="4" width="68" height="68" rx="18" fill="#1b1b1d"/><rect x="22" y="35" width="32" height="24" rx="6" fill="#fff"/><path d="M28 35v-6a10 10 0 0 1 20 0v6" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="38" cy="46" r="3" fill="#1b1b1d"/><rect x="36.8" y="46" width="2.4" height="8" rx="1.2" fill="#1b1b1d"/></svg>',
   key: '<svg width="96" height="84" viewBox="0 0 96 84" fill="none"><g transform="rotate(-38 48 42)"><circle cx="68" cy="34" r="17" fill="#111"/><circle cx="73" cy="29" r="5" fill="#fff"/><rect x="14" y="30" width="48" height="9" rx="3" fill="#111"/><rect x="18" y="39" width="7" height="12" rx="2" fill="#111"/><rect x="30" y="39" width="7" height="9" rx="2" fill="#111"/><rect x="42" y="39" width="7" height="14" rx="2" fill="#111"/></g></svg>',
 };
+Object.assign(I, {
+  import: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>',
+  openLock: '<svg class="ink" width="66" height="66" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 7.7-1.5"/></svg>',
+  done: '<svg class="ink" width="44" height="44" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="var(--green)"/><path d="m7.5 12.5 3 3 6-6.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+});
 const STEPS = { welcome: 0, install: 1, phone: 2, code: 2, password: 2, choose: 3, restoreKey: 3, recovery: 3, building: 4, allset: 4 };
 const API = new Proxy({}, { get: (_, k) => async (...a) => {
   try { const t = window.pywebview ? window.pywebview.api : MockAPI; return await t[k](...a); }
@@ -280,6 +285,7 @@ const PAGES = {
     <div class="scroll"><div class="list">
       <div class="r">${I.person}<div class="t">account<small id="acct">…</small></div></div>
       <div class="r">${I.stack}<div class="t">storage<small id="cachetxt">cache size: …</small><input type="range" id="slider" min="1" max="20" value="5"></div><button class="pill" id="clear">clear cache</button></div>
+      <div class="r">${I.import}<div class="t">import from telegram<small>bring in files you already keep in your chats. optional.</small></div><button class="pill" id="impbtn">choose…</button></div>
       <div class="r">${I.stack}<div class="t">mac space<small>free up space on this mac once a file is safely in telegram (it downloads again when you open it)</small></div><button class="pill" id="freesp">on</button></div>
       <div class="r">${I.layers}<div class="t">upload speed<small>leave room on your internet for calls and browsing while files upload</small></div><button class="pill" id="uplim">full speed</button></div>
       <div class="r">${I.shield}<div class="t">backup<small id="bktxt">…</small></div><button class="pill" id="verify">verify</button></div>
@@ -293,6 +299,7 @@ const PAGES = {
       const s = await API.settings(); $("#acct", p).textContent = s.account; $("#cachetxt", p).textContent = `cache size: ${s.cache_gb} gb of ${s.cache_limit_gb} gb`; $("#slider", p).value = s.cache_limit_gb;
       $("#trashtxt", p).textContent = s.trash_files ? `${s.trash_files} file${s.trash_files === 1 ? "" : "s"} · ${fmtSize(s.trash_bytes)} · kept in telegram until you free the space` : "empty";
       $("#trashbtn", p).onclick = () => go("trash");
+      $("#impbtn", p).onclick = () => { S.impFrom = "settings"; go("import"); };
       const ago = (sec) => sec == null ? "never" : sec < 90 ? "just now" : sec < 5400 ? `${Math.round(sec / 60)} min ago` : sec < 172800 ? `${Math.round(sec / 3600)} h ago` : `${Math.round(sec / 86400)} days ago`;
       $("#bktxt", p).textContent = `last backup: ${ago(s.last_backup_ago_s)} · check that your drive could be restored on a new mac`;
       let fsOn = s.free_space_after_upload; $("#freesp", p).textContent = fsOn ? "on" : "off";
@@ -394,6 +401,140 @@ const PAGES = {
       };
     } }),
 
+  /* ---------- import from telegram (optional): pick chats -> one warning -> progress -> summary ---------- */
+  import: () => ({ cls: "left vpage", html: `
+    <h1 style="margin:2px 0 12px">import from telegram</h1>
+    <div class="chips" id="chips"></div>
+    <div class="scroll"><div class="list picklist" id="ilist"><div class="r"><span class="spinner"></span><div class="t">looking at your chats…</div></div></div></div>
+    <div class="err" id="ierr" style="margin:6px 0 0"></div>
+    <div class="cta" style="margin:8px 0 14px;gap:10px"><button class="btn" id="igo" disabled>pick at least one</button><button class="link" id="icancel" style="font-size:15px">cancel</button></div>`,
+    init: async (p) => {
+      const list = $("#ilist", p), err = $("#ierr", p), btn = $("#igo", p), m = S.imp;
+      $("#icancel", p).onclick = () => importLeave();
+      const st = await API.import_state();
+      if (st.running) return go("iprogress");
+      if (st.status) return go("idone");
+      if (!m.sources) {
+        const r = await askImport(() => API.import_sources());
+        if (!r.ok) { list.parentElement.style.display = "none"; err.textContent = r.error; btn.style.display = "none"; return; }
+        m.sources = r.sources;
+      }
+      const shown = (s) => (s.kind === "self" ? "saved messages" : s.name);
+      const sub = (s) => (s.protected ? "this chat doesn't allow copying" : s.kind === "self" ? "your own notes and uploads" : s.kind);
+      const refresh = () => {
+        let total = 0, waiting = false;
+        m.sources.forEach((s, i) => {
+          const row = list.children[i], on = m.picked.has(s.key), c = m.counts[s.key], out = row.querySelector(".count");
+          row.querySelector(".check").classList.toggle("on", on);
+          if (!on) { out.textContent = ""; return; }
+          if (c === undefined) { waiting = true; out.innerHTML = `<span class="spinner"></span>counting`; return; }
+          if (c === null) { out.textContent = "couldn't count"; return; }
+          const n = countOf(c, m.type); total += n; out.textContent = `${n.toLocaleString("en")} file${n === 1 ? "" : "s"}`;
+        });
+        m.total = total;
+        btn.disabled = !m.picked.size || waiting || !total;
+        btn.textContent = !m.picked.size ? "pick at least one" : waiting ? "counting…" : total ? "continue" : "nothing to import";
+      };
+      const count = (s) => {                                  // one question at a time: the drive reads one request file
+        S.iq = S.iq.then(async () => {
+          if (!m.picked.has(s.key) || m.counts[s.key]) return;
+          const r = await askImport(() => API.import_counts(s.key));
+          m.counts[s.key] = r.ok ? r.counts : null;
+          if (!r.ok && p.isConnected) err.textContent = r.error;
+          if (p.isConnected && S.current === "import") refresh();
+        });
+      };
+      list.innerHTML = "";
+      m.sources.forEach((s) => {
+        const row = document.createElement("div"); row.className = "r" + (s.protected ? " off" : " pick");
+        row.innerHTML = `<span class="check"><i>${I.tick}</i></span><div class="t" style="min-width:0"><span class="ell">${esc(shown(s))}</span><small>${esc(sub(s))}</small></div><span class="count"></span>`;
+        if (!s.protected) row.onclick = () => {
+          if (m.picked.has(s.key)) m.picked.delete(s.key);
+          else { m.picked.add(s.key); if (!m.counts[s.key]) { delete m.counts[s.key]; count(s); } }
+          err.textContent = ""; refresh();
+        };
+        list.appendChild(row);
+      });
+      const chips = $("#chips", p);
+      ["everything", "photos", "videos", "documents", "audio"].forEach((t) => {
+        const b = document.createElement("button"); b.className = "pill" + (m.type === t ? " dark" : ""); b.textContent = t;
+        b.onclick = () => { m.type = t; chips.querySelectorAll(".pill").forEach((x) => x.classList.toggle("dark", x === b)); refresh(); };
+        chips.appendChild(b);
+      });
+      m.sources.filter((s) => m.picked.has(s.key) && m.counts[s.key] === undefined).forEach(count);
+      btn.onclick = () => go("iconfirm");
+      refresh();
+    } }),
+
+  iconfirm: () => ({ html: `
+    <div class="art small">${I.openLock}</div>
+    <h1>these stay<br>unencrypted.</h1>
+    <p class="sub" style="max-width:380px">they're already readable in telegram, and importing doesn't change that. files you add to vaelo yourself are always encrypted.</p>
+    <div class="body"><div class="note">${I.import}<span>telegram copies them into vaelo's own group. nothing is downloaded, and your chats aren't touched.</span></div></div>
+    <div class="err" id="cerr"></div>
+    <div class="cta" style="margin-top:6px"><button class="btn" id="cgo"></button><button class="link" id="cback" style="font-size:15px">back</button></div>`,
+    init: (p) => {
+      const m = S.imp, btn = $("#cgo", p);
+      btn.textContent = `import ${m.total.toLocaleString("en")} file${m.total === 1 ? "" : "s"}`;
+      $("#cback", p).onclick = () => go("import");
+      btn.onclick = async () => {
+        btn.disabled = true;
+        const picked = m.sources.filter((s) => m.picked.has(s.key)).map((s) => ({ key: s.key, name: s.name }));
+        const r = await API.import_start(picked, m.type === "everything" ? ["photos", "videos", "documents", "audio"] : [m.type]);
+        if (!r.ok) { $("#cerr", p).textContent = r.error; btn.disabled = false; return; }
+        go("iprogress");
+      };
+    } }),
+
+  iprogress: () => ({ html: `
+    <h1>importing.</h1>
+    <p class="sub ell" id="pfrom" style="max-width:100%">&nbsp;</p>
+    <div class="body"><div class="bar"><div class="track"><div class="fill" id="pfill"></div></div><b id="ppct">0%</b></div>
+      <div class="bar-label" id="plabel">getting started…</div>
+      <div class="note blue" id="pnote" style="display:none"></div></div>
+    <div class="spacer"></div>
+    <div class="cta"><button class="btn gray" id="pstop">stop</button><div class="hint">you can close this window, it keeps going.</div><div class="hint" style="margin-top:-8px">stopping keeps what's already imported.</div></div>`,
+    init: async (p) => {
+      $("#pstop", p).onclick = async (e) => { e.target.disabled = true; e.target.textContent = "stopping…"; await API.import_stop(); };
+      while (p.isConnected && S.current === "iprogress") {
+        const r = await API.import_state(), st = r.status;
+        if (!r.running) return go(st ? "idone" : "import");
+        if (st) {
+          const seen = st.imported + st.skipped + st.failed, total = Math.max(st.total, seen), pc = total ? Math.floor(100 * seen / total) : 0;
+          $("#pfrom", p).textContent = `from ${nameList(st.names)}`;
+          $("#pfill", p).style.width = pc + "%"; $("#ppct", p).textContent = pc + "%";
+          $("#plabel", p).textContent = total ? `${seen.toLocaleString("en")} of ${total.toLocaleString("en")} files` : "getting started…";
+        }
+        const msg = !r.drive ? "the drive isn't running. the import carries on when you start it."
+          : st && st.state === "waiting" ? (st.why === "slow" ? `telegram asked to slow down. continuing in ${st.wait_s} s.` : "no connection. trying again…") : "";
+        $("#pnote", p).textContent = msg; $("#pnote", p).style.display = msg ? "" : "none";
+        await new Promise((ok) => setTimeout(ok, 1000));
+      }
+    } }),
+
+  idone: () => ({ html: `
+    <div class="art small" style="margin-bottom:8px" id="dart">${I.done}</div>
+    <h1 id="dtitle">done.</h1>
+    <p class="sub" id="dsub"></p>
+    <div class="body"><div class="list" id="dlist" style="width:100%"></div></div>
+    <div class="err" id="derr" style="color:var(--ink-2)"></div>
+    <div class="cta" style="margin-top:4px;gap:10px"><button class="btn" id="dshow">show in finder</button><button class="link" id="ddone" style="font-size:15px">done</button></div>`,
+    init: async (p) => {
+      const r = await API.import_state(), st = r.status;
+      if (!st) return go("import");
+      if (st.state === "stopped") { $("#dtitle", p).textContent = "stopped."; $("#dart", p).style.display = "none"; }
+      $("#dsub", p).innerHTML = st.imported ? "your files are in the drive, in a folder called<br>“from telegram (not encrypted)”." : "nothing new was imported.";
+      const row = (name, small, n) => `<div class="r"><div class="t">${name}<small>${small}</small></div><span class="count">${n.toLocaleString("en")}</span></div>`;
+      $("#dlist", p).innerHTML = row("imported", fmtSize(st.bytes), st.imported)
+        + (st.skipped ? row("already there", "imported before, left as they are", st.skipped) : "")
+        + (st.failed ? row("couldn't copy", "telegram wouldn't copy these", st.failed) : "");
+      if (st.problems && st.problems.length) $("#derr", p).textContent = `couldn't read: ${nameList(st.problems)}`;
+      const leave = async () => { await API.import_dismiss(); S.imp = newImport(); importLeave(); };
+      $("#ddone", p).onclick = leave;
+      if (!st.imported && !st.skipped) $("#dshow", p).style.display = "none";
+      $("#dshow", p).onclick = async () => { await API.import_show(); await API.import_dismiss(); API.close(); };
+    } }),
+
   vnone: () => ({ html: `
     <div class="art small">${I.clock}</div>
     <h1>no older versions.</h1>
@@ -407,6 +548,22 @@ const PAGES = {
     } }),
 };
 
+
+/* import from telegram */
+const newImport = () => ({ sources: null, counts: {}, picked: new Set(), type: "everything", total: 0 });
+S.imp = newImport(); S.iq = Promise.resolve(); S.impFrom = "menu";
+const countOf = (c, type) => (type === "everything" ? Object.values(c).reduce((a, b) => a + b, 0) : c[type] || 0);
+const nameList = (n) => (n.length <= 1 ? n.join("") : n.length <= 3 ? `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}` : `${n[0]}, ${n[1]} and ${n.length - 2} more`);
+const importLeave = () => (S.impFrom === "settings" ? go("settings") : API.close());
+async function askImport(start) {
+  const r = await start(); if (!r.ok) return r;
+  for (let i = 0; i < 700; i++) {                       // up to ~3.5 minutes (an account with very many chats)
+    await new Promise((ok) => setTimeout(ok, 300));
+    const x = await API.import_result(r.id);
+    if (x.done) return x;
+  }
+  return { ok: false, error: "telegram didn't answer. close this window and try again." };
+}
 
 /* previous versions: run one action in the drive and wait for it (progress while a version downloads) */
 async function runVersion(op, id, onProgress) {
@@ -439,6 +596,7 @@ async function afterLogin() {
   await newDrive();
 }
 async function newDrive() { const r = await API.new_drive_prepare(); S.key = r.key; go("recovery"); }
+
 
 async function start() {
   if (["dark", "light"].includes(Q.get("theme"))) document.documentElement.dataset.theme = Q.get("theme");   // preview/test override; the real app follows macOS
