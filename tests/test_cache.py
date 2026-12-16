@@ -191,6 +191,7 @@ def test_a_multi_chunk_read_fetches_its_missing_chunks_in_parallel(tmp_path):
     cache = ChunkCache(tmp_path / "c", tg, 10**9, prefetch=0)
     t0 = time.time()
     assert cache.read(node, key, 0, len(data)) == data
-    assert peak >= 4 and time.time() - t0 < 0.15 * 6 * 0.7       # clearly faster than 6 x 150 ms in a row
+    limit = 0.15 * 6 * (1.0 if os.name == "nt" else 0.7)           # (Windows runners have coarse timers and slow first writes)
+    assert peak >= 4 and time.time() - t0 < limit                    # faster than 6 x 150 ms in a row
     tg.read_enc_chunk = lambda *a: (_ for _ in ()).throw(AssertionError("fetched again"))
     assert cache.read(node, key, 5000, 100000) == data[5000:105000]          # now all from disk

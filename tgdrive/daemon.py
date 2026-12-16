@@ -26,7 +26,7 @@ def setup_logging() -> None:
     fmt = logging.Formatter("%(asctime)s %(name)s %(levelname)s %(message)s")
     root = logging.getLogger()
     root.setLevel(logging.INFO)
-    fh = logging.handlers.RotatingFileHandler(paths.LOG_DIR / "daemon.log", maxBytes=1_000_000, backupCount=3)
+    fh = logging.handlers.RotatingFileHandler(paths.LOG_DIR / "daemon.log", maxBytes=1_000_000, backupCount=3, encoding="utf-8")
     sh = logging.StreamHandler(sys.stderr)
     for h in (fh, sh):
         h.setFormatter(fmt)

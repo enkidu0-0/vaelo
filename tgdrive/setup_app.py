@@ -185,7 +185,7 @@ class SetupApi:
             return {"ok": False}
         path = chosen if isinstance(chosen, str) else chosen[0]
         text = ("vaelo recovery key\n\n" + str(key) + "\n\n"
-                "keep this somewhere safe. it is the only way to get your files back on a new mac,\n"
+                "keep this somewhere safe. it is the only way to get your files back on a new computer,\n"
                 "and nobody (not even us) can recover it for you. anyone who has this key AND access to your\n"
                 "telegram account can read your files.\n")
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -216,9 +216,10 @@ class SetupApi:
             log.exception("restore")
             return self._err("couldn't read the saved drive. check your internet connection and try again.")
         with open(tmp, "rb") as f:
-            if f.read(16) != b"SQLite format 3\x00":
-                os.unlink(tmp)
-                return self._err(BAD_KEY)
+            magic = f.read(16)
+        if magic != b"SQLite format 3\x00":            # (deleted after closing: Windows cannot delete an open file)
+            os.unlink(tmp)
+            return self._err(BAD_KEY)
         self._s.mode, self._s.master, self._s.group, self._s.restored_db = "restore", master, (gid, ghash), tmp
         return {"ok": True}
 

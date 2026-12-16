@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import sys
 import re
 import time
 import uuid
@@ -68,8 +69,8 @@ def test_the_page_can_only_call_methods_and_all_of_them_exist(api):
     public = [n for n in dir(api) if not n.startswith("_")]
     assert all(callable(getattr(api, n)) for n in public), "state must hide behind _s (pywebview exposes public attributes)"
     ui = Path(setup_app.__file__).parent / "ui"
-    used = set(re.findall(r"API\.(\w+)", (ui / "app.js").read_text()))
-    mock = set(re.findall(r"^\s+(?:async )?(\w+)\(", (ui / "mock-api.js").read_text(), re.M)) - {"get", "sleep"}
+    used = set(re.findall(r"API\.(\w+)", (ui / "app.js").read_text(encoding="utf-8")))
+    mock = set(re.findall(r"^\s+(?:async )?(\w+)\(", (ui / "mock-api.js").read_text(encoding="utf-8"), re.M)) - {"get", "sleep"}
     assert used <= set(public), f"page calls methods the backend lacks: {used - set(public)}"
     assert mock >= used, f"mock lacks methods the page uses: {used - mock}"
 
@@ -243,7 +244,8 @@ def test_save_recovery_writes_a_private_file(api, tmp_path, monkeypatch):
     target = tmp_path / "key.txt"
     api._win = SimpleNamespace(create_file_dialog=lambda kind, save_filename="": str(target))
     monkeypatch.setitem(__import__("sys").modules, "webview", SimpleNamespace(SAVE_DIALOG=1, FileDialog=None))
-    r = api.save_recovery("K7QF-2MQX"); assert r["ok"] and "K7QF-2MQX" in target.read_text() and oct(target.stat().st_mode)[-3:] == "600"
+    r = api.save_recovery("K7QF-2MQX"); assert r["ok"] and "K7QF-2MQX" in target.read_text() 
+    assert sys.platform == "win32" or oct(target.stat().st_mode)[-3:] == "600"
     api._win = SimpleNamespace(create_file_dialog=lambda kind, save_filename="": None)
     assert api.save_recovery("K7QF") == {"ok": False}                                             # user cancelled the dialog
 

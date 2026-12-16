@@ -58,7 +58,7 @@ try:
     write("_build_flags.py", f"DEV = {dev}\nKEYCHAIN_SERVICE = {'Vaelo-devapp' if dev else None!r}\n")
     ico = make_icon()
     sep = os.pathsep                                    # ';' on Windows
-    cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--windowed", "--name", name, "--icon", str(ico),
+    cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--windowed", "--python-option", "X utf8", "--name", name,   # utf-8 everywhere, like the Mac "--icon", str(ico),
            "--add-data", f"{pkg / 'ui'}{sep}tgdrive/ui",
            "--hidden-import", "keyring.backends.Windows", "--hidden-import", "cryptg", "--hidden-import", "mfusepy",
            "--hidden-import", "pystray._win32", "--hidden-import", "tgdrive._secrets_build", "--hidden-import", "tgdrive._build_flags",

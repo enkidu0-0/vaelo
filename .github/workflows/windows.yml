@@ -16,7 +16,7 @@ jobs:
       TGDRIVE_API_ID: ${{ secrets.TGDRIVE_API_ID }}
       TGDRIVE_API_HASH: ${{ secrets.TGDRIVE_API_HASH }}
       GH_TOKEN: ${{ github.token }}
-      PYTHONIOENCODING: utf-8
+      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -40,9 +40,8 @@ jobs:
       - name: The real background process, started and stopped like the tray does
         if: ${{ !cancelled() }}
         run: python tools/ci_report.py run "background process" python -u tools/winfsp_daemon_check.py
-      - name: "Unit tests (informational, some are not yet adapted to Windows)"
+      - name: Unit tests
         if: ${{ !cancelled() }}
-        continue-on-error: true
         timeout-minutes: 10
         run: python tools/ci_report.py run "unit tests" python -m pytest -q --tb=line -p no:cacheprovider -o faulthandler_timeout=120
       - name: Build the app

@@ -8,7 +8,7 @@ if sys.platform != "win32":
     os.environ.setdefault("FUSE_LIBRARY_PATH", "/usr/local/lib/libfuse-t.dylib")   # mfusepy reads this at import (on Windows it finds WinFsp itself)
 
 MAC_ONLY_MODULES = {"test_fpserver", "test_nativedrive"}                       # Finder extension socket + File Provider helper
-MAC_ONLY_WORDS = ("launchctl", "AppKit", "getuid", "AF_UNIX", "/usr/bin/open", "plistlib", "mount_listed", "AppTranslocation", "service.install", "service.start", "service.remove")
+MAC_ONLY_WORDS = ("launchctl", "AppKit", "getuid", "AF_UNIX", "/usr/bin/open", "plistlib", "mount_listed", "pyobjc", "macos_keychain", "AppTranslocation", "service.install", "service.start", "service.remove")
 
 
 def pytest_collection_modifyitems(config, items):

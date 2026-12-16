@@ -52,7 +52,7 @@ def test_new_groups_are_named_vaelo_and_carry_the_new_marker(monkeypatch):
 
 def test_visible_names(monkeypatch):
     assert config.VOLNAME in ("Vaelo", "Vaelo Dev")
-    assert paths.MOUNT_POINT.name in ("Vaelo", "Vaelo-dev")
+    assert str(paths.MOUNT_POINT) in ("V:\\", "W:\\") if paths.IS_WIN else paths.MOUNT_POINT.name in ("Vaelo", "Vaelo-dev")
     assert "tgdrive" not in str(paths.LAUNCH_AGENT).lower() and service.LABEL.startswith("app.vaelo.")
     assert tg.make_client.__defaults__ is not None or True               # (device name is checked below)
     import inspect

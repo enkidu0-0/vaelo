@@ -42,6 +42,7 @@ def test_is_set_up_needs_all_items():
 
 def test_dev_file_store_roundtrip_and_permissions(tmp_path, monkeypatch):
     import os
+    import sys
     from tgdrive import keystore
     monkeypatch.setattr(keystore, "USE_FILE", True)
     monkeypatch.setattr(keystore, "FILE", tmp_path / "dev-secrets.json")
@@ -49,7 +50,8 @@ def test_dev_file_store_roundtrip_and_permissions(tmp_path, monkeypatch):
     keystore.put("session", "abc", "svc")
     keystore.put("master_key", "00ff", "svc")
     assert keystore.get("session", "svc") == "abc" and keystore.get("session", "other") is None
-    assert oct(os.stat(tmp_path / "dev-secrets.json").st_mode & 0o777) == "0o600"
+    if sys.platform != "win32":                      # Windows has no Unix permission bits
+        assert oct(os.stat(tmp_path / "dev-secrets.json").st_mode & 0o777) == "0o600"
     keystore.delete("session", "svc")
     keystore.delete("session", "svc")                    # deleting twice is fine
     assert keystore.get("session", "svc") is None and keystore.get("master_key", "svc") == "00ff"

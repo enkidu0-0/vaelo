@@ -71,11 +71,12 @@ recovery key and creating your private storage group. The first time, macOS asks
 The app is signed ad hoc, without an Apple Developer ID, so macOS may say it "can't be opened". If so, use **System Settings →
 Privacy & Security → Open Anyway**.
 
-## Windows (early: written, not yet run on a real PC)
+## Windows (early: passes CI on Windows, not yet tried on a real PC)
 A Windows version is in the code: a Setup `.exe` that installs Vaelo, [WinFsp](https://winfsp.dev) (the small open-source driver
 that shows a drive in Explorer) and a tray icon. Your drive appears as **V:**. It is built on GitHub's Windows runner
-(`.github/workflows/windows.yml`), never on a Mac, and the workflow is written to check it: the packaged app starting, its window loading, the
-installer installing and uninstalling, and the real drive code mounted through WinFsp with a fake Telegram.
+(`.github/workflows/windows.yml`), never on a Mac. There the tests run, the drive mounts through WinFsp and passes file checks
+with a fake Telegram, the background process starts and stops, the packaged app shows its first screen, and the installer
+installs and uninstalls. Logging in with a real Telegram account on Windows has not been tried yet.
 What it does not have yet: Explorer status icons, a right-click "previous versions", Mac-style names that Windows forbids
 (`:` `?` …), and a signed installer (Windows SmartScreen will say "unknown publisher" until it is signed). Needs Windows
 10 (2004) or newer, 64-bit, with the Edge WebView2 runtime (already on Windows 11). To build it yourself, add `TGDRIVE_API_ID`

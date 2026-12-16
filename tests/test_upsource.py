@@ -1,4 +1,5 @@
 """Encrypt-while-uploading produces exactly the stored format."""
+import sys
 import os
 
 import pytest
@@ -45,6 +46,7 @@ def test_changed_files_are_noticed(tmp_path):
             s.part(1)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows will not replace a file that is open; only the Mac drive (fpserver) does that")
 def test_a_replaced_file_keeps_being_read_as_it_was(tmp_path):
     src = tmp_path / "p"; old = os.urandom(2 * CHUNK_PLAIN); src.write_bytes(old)
     key, uid = crypto.new_key(), crypto.new_uid()
