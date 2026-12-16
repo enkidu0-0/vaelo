@@ -708,8 +708,12 @@ def run(page: str = "welcome") -> int:
                 started = time.time()
                 while True:                                   # a cold first start of the webview can take a while
                     time.sleep(2)
-                    seen = win.evaluate_js(probe)
-                    if (seen and '"text":""' not in seen) or time.time() - started > 30:
+                    try:
+                        seen = win.evaluate_js(probe)         # raises while the window is still starting
+                        ready = bool(seen) and '"text":""' not in seen
+                    except Exception as e:
+                        seen, ready = f"not ready: {e}", False
+                    if ready or time.time() - started > 70:
                         break
                 out.append(f"after {time.time() - started:.0f} s: {seen}")
                 script = os.environ.get("TGDRIVE_UI_DEBUG_JS")
