@@ -22,7 +22,7 @@ import uuid
 from pathlib import Path
 from types import SimpleNamespace
 
-from . import backup, crypto, fuse_installer, keystore, paths, service, settings
+from . import backup, crypto, drive_component, fuse_installer, keystore, paths, service, settings
 from . import telegram as tg
 
 log = logging.getLogger("setup")
@@ -69,7 +69,7 @@ class SetupApi:
         self._win = None
         self._s = SimpleNamespace(
             client=None, phone="", hash="", info=None, groups=[], master=None, group=None, mode="new",
-            restored_db=None, installer=installer or fuse_installer.FuseInstaller(paths.CACHE_DIR.parent / "fuse-t"),
+            restored_db=None, installer=installer or drive_component.new_installer(),
             steps=["pending", "pending", "pending"], done=False, error="", finishing=False)
 
     # ---------- plumbing (underscore = not exposed to the page) ----------
@@ -95,7 +95,7 @@ class SetupApi:
 
     # ---------- start ----------
     def state(self):
-        return {"fuse_installed": fuse_installer.is_installed(), "logged_in": False,
+        return {"fuse_installed": drive_component.is_installed(), "logged_in": False, "os": "windows" if paths.IS_WIN else "mac",
                 "set_up": keystore.is_set_up(self._svc), "page": self._page, "node": self._node}
 
     # ---------- the drive component ----------
@@ -159,7 +159,10 @@ class SetupApi:
 
     def copy_text(self, text):
         try:
-            subprocess.run(["pbcopy"], input=str(text).encode(), timeout=5, check=True)
+            if paths.IS_WIN:
+                subprocess.run(["clip"], input=str(text).encode("utf-16-le"), timeout=5, check=True, creationflags=0x08000000)
+            else:
+                subprocess.run(["pbcopy"], input=str(text).encode(), timeout=5, check=True)
             return {"ok": True}
         except Exception:
             return {"ok": False}
@@ -680,7 +683,7 @@ def run(page: str = "welcome") -> int:
     paths.ensure_dirs()
     api = SetupApi(page)
     url = (resource_dir() / "index.html").as_uri() + "?app=1"
-    win = webview.create_window("vaelo", url=url, js_api=api, width=520, height=540, resizable=False,
+    win = webview.create_window("vaelo", url=url, js_api=api, width=520, height=540 + (39 if paths.IS_WIN else 0), resizable=False,
                                 background_color="#1E1E20" if _system_is_dark() else "#FFFFFF", text_select=False)
     api._bind(win)
 

@@ -598,10 +598,51 @@ async function afterLogin() {
 async function newDrive() { const r = await API.new_drive_prepare(); S.key = r.key; go("recovery"); }
 
 
+/* On Windows the same pages say pc / explorer / credential manager instead of mac / finder / keychain. One table of the pages' OWN
+   sentences, applied to the text they draw (and to text they draw later). Whole sentences only, never single words: a file or chat
+   called "mac notes.txt" must stay exactly as it is. */
+const WIN_WORDS = [
+  [/^(\s*)your mac\.(\s*)$/, "$1your pc.$2"],
+  [/a private drive in finder, stored in your own telegram account and encrypted before it leaves your mac\./, "a private drive in explorer, stored in your own telegram account and encrypted before it leaves your pc."],
+  [/^(\s*)encrypted on your mac(\s*)$/, "$1encrypted on your pc$2"],
+  [/^(\s*)appears in finder like a normal drive(\s*)$/, "$1appears in explorer like a normal drive$2"],
+  [/to show a drive in finder\. it's free, signed by apple, and installs in seconds\./, "to show a drive in explorer. it's free and installs in seconds."],
+  [/your mac will ask for your password once\. that's macOS asking, not us\./, "windows will ask for permission once."],
+  [/waiting for your mac password\.\.\./, "waiting for windows to ask permission..."],
+  [/get your files back on a new mac\. we can't recover it for you\./, "get your files back on a new computer. we can't recover it for you."],
+  [/^(\s*)encryption key stored in keychain(\s*)$/, "$1encryption key stored in windows credential manager$2"],
+  [/macOS may show a 'background item added' notice\. that's normal\./, "vaelo keeps running in the tray, next to the clock."],
+  [/^(\s*)your drive is ready in finder\.(\s*)$/, "$1your drive is ready in explorer.$2"],
+  [/it can take up to a minute to show in finder\./, "it can take up to a minute to show in explorer."],
+  [/it can take a moment to show in finder\./, "it can take a moment to show in explorer."],
+  [/^(\s*)restored\. finder shows it in a moment\.(\s*)$/, "$1restored. explorer shows it in a moment.$2"],
+  [/your drive is in finder, under locations\. drop files in/, "your drive is in explorer, under this pc. drop files in"],
+  [/everything is encrypted on your mac first\./, "everything is encrypted on your pc first."],
+  [/^(\s*)mac space(\s*)$/, "$1pc space$2"],
+  [/free up space on this mac once a file/, "free up space on this pc once a file"],
+  [/your files are encrypted on your mac before they reach telegram\./, "your files are encrypted on your pc before they reach telegram."],
+  [/check that your drive could be restored on a new mac/, "check that your drive could be restored on a new computer"],
+  [/you'll need your recovery key on a new mac\./, "you'll need your recovery key on a new computer."],
+  [/^(\s*)show in finder(\s*)$/, "$1show in explorer$2"],
+];
+function winWords(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    let t = n.nodeValue; for (const [re, to] of WIN_WORDS) t = t.replace(re, to);
+    if (t !== n.nodeValue) n.nodeValue = t;
+  }
+}
+function enableWinWords() {
+  document.documentElement.dataset.os = "windows";
+  winWords(document.body);
+  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((a) => winWords(a.nodeType === 3 ? a.parentNode : a)))).observe(document.body, { childList: true, subtree: true });
+}
+
 async function start() {
   if (["dark", "light"].includes(Q.get("theme"))) document.documentElement.dataset.theme = Q.get("theme");   // preview/test override; the real app follows macOS
   if (Q.get("preview")) document.body.classList.add("preview");
   let st = await API.state();
+  if (st.os === "windows" || Q.get("os") === "windows") enableWinWords();
   for (let i = 0; i < 40 && window.pywebview && !st.page; i++) { await new Promise((r) => setTimeout(r, 150)); st = await API.state(); }   // bridge not filled in yet: wait, don't fall back to "welcome"
   S.existing = Q.get("mock") === "existing" ? [{ name: "TGDrive Storage", date: "12 nov 2026" }] : [];
   if (Q.get("page") === "recovery" || st.page === "recovery") { const r = await API.new_drive_prepare(); S.key = r.key; }

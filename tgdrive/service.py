@@ -18,7 +18,7 @@ class ServiceError(Exception):
 
 
 def _uid() -> int:
-    return os.getuid()
+    return os.getuid() if hasattr(os, "getuid") else 0
 
 
 def _domain() -> str:
@@ -136,3 +136,7 @@ def remove() -> None:
         paths.LAUNCH_AGENT.unlink()
     except FileNotFoundError:
         pass
+
+
+if sys.platform == "win32":                       # no launchd on Windows: these replace the functions above (same names)
+    from .service_win import (install, install_menubar, is_loaded, remove, remove_menubar, start, stop)  # noqa: F401,E402

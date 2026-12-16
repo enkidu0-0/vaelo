@@ -1,5 +1,6 @@
 import asyncio
 import plistlib
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -18,7 +19,7 @@ def test_plist_is_restart_on_crash_but_not_on_clean_exit():
 def test_dev_plist_sets_dev_env_and_working_directory(monkeypatch):
     monkeypatch.setattr(service.paths, "DEV", True)
     assert service.plist_dict()["EnvironmentVariables"]["TGDRIVE_DEV"] == "1"
-    assert service.plist_dict()["WorkingDirectory"].endswith("tg-drive")
+    assert service.plist_dict()["WorkingDirectory"] == str(Path(service.__file__).resolve().parent.parent)   # whatever the clone is called
 
 
 def test_frozen_app_uses_its_own_binary(monkeypatch):

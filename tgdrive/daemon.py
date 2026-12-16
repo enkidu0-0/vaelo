@@ -17,6 +17,7 @@ from . import config, keystore, nativedrive, paths, shortcut
 from .lock import AlreadyRunning, ProcessLock
 
 log = logging.getLogger("daemon")
+IS_WIN = sys.platform == "win32"
 READ_ONLY = False           # Phase 10: writing is implemented
 
 
@@ -67,6 +68,8 @@ class Status:
 
 # ---------- mount helpers ----------
 def mount_listed(mp) -> bool:
+    if IS_WIN:                                       # a mounted WinFsp drive letter exists as a root folder
+        return os.path.exists(str(mp))
     out = subprocess.run(["mount"], capture_output=True, text=True).stdout
     return f" on {mp} (" in out
 
@@ -85,6 +88,8 @@ def _responds(mp, timeout: float = 3.0) -> bool:
 
 
 def unmount(mp, force_after: float = 0) -> bool:
+    if IS_WIN:                                       # WinFsp lets go of the letter when our process exits (see run())
+        return True
     subprocess.run(["umount", str(mp)], capture_output=True, timeout=20)
     if mount_listed(mp) and force_after is not None:
         time.sleep(force_after)
@@ -123,28 +128,87 @@ def run() -> int:
         log.error("%s", e)
         return 0
 
-    # Block SIGTERM/SIGINT in EVERY thread, then take them on one dedicated thread: Python signal handlers
-    # cannot run while the main thread is stuck inside FUSE (C code). Must happen before any other thread starts.
-    signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
     stopping = threading.Event()
     mp = paths.MOUNT_POINT
+    cleanup_ref = []                                  # run() fills this in: the shutdown work, shared with the Windows stop thread
 
-    def signal_thread():
-        sig = signal.sigwait({signal.SIGTERM, signal.SIGINT})
-        log.info("signal %s: shutting down", sig)
-        stopping.set()
-        status.set("stopping")
-        if not unmount(mp, force_after=10):
-            log.error("could not unmount; exiting anyway")
-        time.sleep(20)                               # leaves time for the final backup (launchd allows ~20 s)
-        os._exit(0)                                  # only reached if FUSE() did not return by itself
-    threading.Thread(target=signal_thread, daemon=True, name="signals").start()
+    if IS_WIN:
+        # Windows has no SIGTERM: the tray app / installer writes paths.STOP_REQUEST and this thread acts on it. FUSE() cannot be
+        # told to return from another thread, so we do the shutdown work here, then exit; WinFsp frees the drive letter
+        # when the process ends.
+        try:
+            paths.STOP_REQUEST.unlink()               # a leftover request from before must not stop a fresh start
+        except FileNotFoundError:
+            pass
+
+        def stop_thread():
+            while not paths.STOP_REQUEST.exists():
+                time.sleep(0.5)
+            log.info("stop requested: shutting down")
+            stopping.set()
+            status.set("stopping")
+            if cleanup_ref:
+                cleanup_ref[0]()
+            status.set("stopped")
+            os._exit(0)
+        threading.Thread(target=stop_thread, daemon=True, name="stop-request").start()
+    else:
+        # Block SIGTERM/SIGINT in EVERY thread, then take them on one dedicated thread: Python signal handlers
+        # cannot run while the main thread is stuck inside FUSE (C code). Must happen before any other thread starts.
+        signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
+
+        def signal_thread():
+            sig = signal.sigwait({signal.SIGTERM, signal.SIGINT})
+            log.info("signal %s: shutting down", sig)
+            stopping.set()
+            status.set("stopping")
+            if not unmount(mp, force_after=10):
+                log.error("could not unmount; exiting anyway")
+            time.sleep(20)                               # leaves time for the final backup (launchd allows ~20 s)
+            os._exit(0)                                  # only reached if FUSE() did not return by itself
+        threading.Thread(target=signal_thread, daemon=True, name="signals").start()
 
     bridge = meta = cache = uploader = backuper = purger = fpserver = verifier = versioner = importer = None
+    done_once = threading.Lock()
+    cleaned = []
+
+    def cleanup() -> None:
+        """Stop everything in order and make the last encrypted backup. Runs once, from whoever gets here first."""
+        with done_once:
+            if cleaned:
+                return
+            cleaned.append(True)
+            if uploader is not None:
+                uploader.stop()
+            if purger is not None:
+                purger.stop()
+            if verifier is not None:
+                verifier.stop()
+            if versioner is not None:
+                versioner.stop()
+            if importer is not None:
+                importer.stop()
+            if fpserver is not None:
+                fpserver.stop()
+            if backuper is not None:                              # one last encrypted backup if anything changed
+                backuper.stop()
+                try:
+                    backuper.final()
+                except Exception:
+                    log.exception("final backup failed")
+            for c in (cache, bridge, meta):
+                try:
+                    if c is not None:
+                        c.close()
+                except Exception:
+                    pass
+            lock.release()
+    cleanup_ref.append(cleanup)
     try:
         status.set("starting")
         if not clear_stale_mount(mp):
-            status.set("error", f"{mp} is still mounted; run: diskutil unmount force {mp}")
+            status.set("error", (f"the drive letter {str(mp)[:2]} is already used by something else. disconnect it, then open vaelo again."
+                                 if IS_WIN else f"{mp} is still mounted; run: diskutil unmount force {mp}"))
             return 1
         from .bridge import AuthLost, Bridge
         from .cache import ChunkCache
@@ -152,7 +216,9 @@ def run() -> int:
         from .meta import Meta
         from .backuper import Backuper
         from .purger import Purger
-        from .fpserver import FpServer
+        FpServer = None
+        if not IS_WIN:                               # the Finder extension's socket server: macOS only
+            from .fpserver import FpServer
         from .uploader import Uploader, WriteTracker
         try:
             bridge = Bridge(keystore.get("session"), int(keystore.get("group_id")), int(keystore.get("group_hash")))
@@ -211,10 +277,11 @@ def run() -> int:
         importer.start()
         fs = TgDrive(meta, cache, master, paths.STAGING_DIR, local_dir=paths.LOCAL_DIR, tracker=tracker,
                      on_auth_lost=on_auth_lost)
-        fpserver = FpServer(meta, cache, master, paths.FP_SOCKET, fs=fs, problems=lambda: uploader.stuck,
-                            show_versions=shortcut.open_versions_window)  # for the native Finder drive (File Provider extension)
-        fpserver.start()
-        threading.Thread(target=nativedrive.ensure_registered, daemon=True, name="native-drive").start()   # no-op when already registered
+        if FpServer is not None:
+            fpserver = FpServer(meta, cache, master, paths.FP_SOCKET, fs=fs, problems=lambda: uploader.stuck,
+                                show_versions=shortcut.open_versions_window)  # for the native Finder drive (File Provider extension)
+            fpserver.start()
+            threading.Thread(target=nativedrive.ensure_registered, daemon=True, name="native-drive").start()   # no-op when already registered
         status.start_ticker(lambda: dict(cache_bytes=cache.size(), uploads=uploader.status(),
                                          queued=uploader.queued(), paused=uploader.paused(), last_backup=backuper.last_backup(), backup_error=backuper.error,
                                          problems=uploader.problems()))
@@ -230,35 +297,15 @@ def run() -> int:
         status.set("mounting")
         from mfusepy import FUSE                     # imported late: FUSE_LIBRARY_PATH is set by __main__ first
         try:
-            FUSE(fs, str(mp), foreground=True, nothreads=False, volname=config.VOLNAME, ro=READ_ONLY)
+            if IS_WIN:                               # WinFsp: a drive letter, and the owner shown is whoever is logged in
+                FUSE(fs, str(mp).rstrip("\\/"), foreground=True, nothreads=False, volname=config.VOLNAME, ro=READ_ONLY,
+                     uid=-1, gid=-1)
+            else:
+                FUSE(fs, str(mp), foreground=True, nothreads=False, volname=config.VOLNAME, ro=READ_ONLY)
         except RuntimeError as e:
             status.set("error", f"mount failed: {e}")
             return 1
         status.set("stopped")
         return 0
     finally:
-        if uploader is not None:
-            uploader.stop()
-        if purger is not None:
-            purger.stop()
-        if verifier is not None:
-            verifier.stop()
-        if versioner is not None:
-            versioner.stop()
-        if importer is not None:
-            importer.stop()
-        if fpserver is not None:
-            fpserver.stop()
-        if backuper is not None:                              # one last encrypted backup if anything changed
-            backuper.stop()
-            try:
-                backuper.final()
-            except Exception:
-                log.exception("final backup failed")
-        for c in (cache, bridge, meta):
-            try:
-                if c is not None:
-                    c.close()
-            except Exception:
-                pass
-        lock.release()
+        cleanup()

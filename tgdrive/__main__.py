@@ -10,6 +10,29 @@ import sys
 from . import config, keystore, paths
 
 
+def _fix_std_streams() -> None:
+    """A windowed Windows exe has no console, so sys.stdout/sys.stderr are None and every print() would crash.
+    Started from a terminal, the `cli` commands attach to that terminal so their output shows; otherwise the text is dropped."""
+    if sys.platform != "win32":
+        return
+    target = os.environ.get("TGDRIVE_STDOUT")              # "send everything the program prints into this file" (support, CI)
+    if target:
+        sys.stdout = sys.stderr = open(target, "a", encoding="utf-8", errors="replace", buffering=1)
+        return
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    try:
+        import ctypes
+        ctypes.windll.kernel32.AttachConsole(-1)           # ATTACH_PARENT_PROCESS
+        con = open("CONOUT$", "w", buffering=1)
+    except Exception:
+        con = open(os.devnull, "w")
+    if sys.stdout is None:
+        sys.stdout = con
+    if sys.stderr is None:
+        sys.stderr = con
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="tgdrive", description="Encrypted Finder drive on your own Telegram account")
     sub = p.add_subparsers(dest="mode")
@@ -34,17 +57,22 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv=None) -> int:
+    _fix_std_streams()
     args = build_parser().parse_args(argv)
     mode = args.mode or "app"
     paths.ensure_dirs()
     if mode == "daemon":
-        os.environ.setdefault("FUSE_LIBRARY_PATH", config.FUSE_LIB)   # BEFORE anything imports mfusepy
+        if sys.platform != "win32":                       # on Windows mfusepy finds WinFsp through the registry itself
+            os.environ.setdefault("FUSE_LIBRARY_PATH", config.FUSE_LIB)   # BEFORE anything imports mfusepy
         from . import daemon
         return daemon.run()
     if mode == "app":                                       # not set up yet -> the setup window; otherwise the menu-bar icon
         if not keystore.is_set_up():
             from . import setup_app
             return setup_app.run("welcome")
+        if sys.platform == "win32":
+            from . import tray_win
+            return tray_win.run()
         from . import menubar
         return menubar.run()
     if mode == "setup":

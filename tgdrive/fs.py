@@ -20,7 +20,7 @@ import time
 
 from mfusepy import FuseOSError, Operations
 
-from . import config, crypto
+from . import config, crypto, fsutil
 from .bridge import AuthLost
 from .uploader import WriteTracker
 
@@ -32,7 +32,7 @@ WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_TRUNC
 
 
 def is_junk(name: str) -> bool:
-    return name == ".DS_Store" or name.startswith("._")
+    return name in (".DS_Store", "Thumbs.db", "desktop.ini") or name.startswith("._")
 
 
 class TgDrive(Operations):
@@ -48,7 +48,7 @@ class TgDrive(Operations):
         self._fhs: dict[int, dict] = {}
         self._fh_mu = threading.Lock()
         self._next_fh = 1
-        self._uid, self._gid = os.getuid(), os.getgid()
+        self._uid, self._gid = (os.getuid(), os.getgid()) if hasattr(os, "getuid") else (0, 0)   # Windows: WinFsp maps the owner itself
 
     # ---------- helpers ----------
     def _node(self, path: str) -> dict:
@@ -340,11 +340,7 @@ class TgDrive(Operations):
                 if n["state"] != "local":
                     self._check_size(new_size)
                 n = self._ensure_staged(nid)
-                fd = os.open(n["staging"], os.O_WRONLY)
-                try:
-                    os.pwrite(fd, data, offset)
-                finally:
-                    os.close(fd)
+                fsutil.write_at(n["staging"], data, offset)
                 self.meta.touch_write(nid, new_size)
                 self.tracker.touch(nid)
             return len(data)

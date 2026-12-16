@@ -109,12 +109,15 @@ def doctor() -> int:
     """Plain facts for support: where the app thinks things are and whether the basics work. No secrets."""
     import platform
     import sys
-    from . import fuse_installer, service, setup_app
+    from . import drive_component, service, setup_app
     ui = setup_app.resource_dir()
+    win = paths.IS_WIN
     rows = [("frozen app", getattr(sys, "frozen", False)), ("executable", sys.executable),
-            ("dev mode", paths.DEV), ("macOS", platform.mac_ver()[0]), ("machine", platform.machine()),
+            ("dev mode", paths.DEV), ("windows" if win else "macOS", platform.win32_ver()[1] if win else platform.mac_ver()[0]),
+            ("machine", platform.machine()),
             ("ui folder", f"{ui}  exists={ui.exists()}  index.html={(ui / 'index.html').exists()}"),
-            ("drive component (FUSE-T)", fuse_installer.is_installed()), ("set up (Keychain)", keystore.is_set_up()),
+            ("drive component (WinFsp)" if win else "drive component (FUSE-T)", drive_component.is_installed()),
+            ("set up (Credential Manager)" if win else "set up (Keychain)", keystore.is_set_up()),
             ("background service loaded", service.is_loaded()), ("mount point", paths.MOUNT_POINT),
             ("app data", paths.APP_SUPPORT)]
     for k, v in rows:

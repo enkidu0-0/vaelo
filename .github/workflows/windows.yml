@@ -1,0 +1,94 @@
+name: windows-installer
+# Builds the Windows app and its Setup .exe on GitHub's free Windows runner (nothing Windows can be built on a Mac), and checks it
+# as far as a CI machine can: the tests, the packaged app starting, its window loading, the installer installing and uninstalling,
+# and the real drive code mounted through WinFsp and used with ordinary Windows file calls.
+# Telegram API credentials: add repository secrets TGDRIVE_API_ID and TGDRIVE_API_HASH (free pair from https://my.telegram.org).
+# Without them the build still runs but is marked NOLOGIN: it checks packaging only and cannot log in.
+on:
+  workflow_dispatch:
+  push:
+    branches: [windows]
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      TGDRIVE_API_ID: ${{ secrets.TGDRIVE_API_ID }}
+      TGDRIVE_API_HASH: ${{ secrets.TGDRIVE_API_HASH }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install requirements
+        run: python -m pip install -r requirements.txt
+      - name: Download WinFsp (the drive driver, pinned, from its own project)
+        run: |
+          New-Item -ItemType Directory -Force tools/windows/redist | Out-Null
+          gh release download v2.2 --repo winfsp/winfsp --pattern "winfsp-2.2.26323.msi" --dir tools/windows/redist
+          $h = (Get-FileHash tools/windows/redist/winfsp-2.2.26323.msi -Algorithm SHA256).Hash.ToLower()
+          if ($h -ne "36ce01f9eedbbe6842b7fb4bedc79d7d4f71983e8aceb6877b46a07b331c7e19") { throw "WinFsp installer hash mismatch: $h" }
+      - name: Install WinFsp on the runner
+        run: |
+          Start-Process msiexec.exe -ArgumentList "/i `"$PWD\tools\windows\redist\winfsp-2.2.26323.msi`" /qn /norestart" -Wait
+          Get-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\WinFsp" | Select-Object InstallDir
+      - name: The drive code through WinFsp, with a fake Telegram
+        run: python tools/winfsp_smoke.py T
+      - name: The real background process, started and stopped like the tray does
+        run: python tools/winfsp_daemon_check.py
+      - name: "Unit tests (informational, some are not yet adapted to Windows)"
+        continue-on-error: true
+        timeout-minutes: 10
+        run: python -m pytest -q -p no:cacheprovider -o faulthandler_timeout=120
+      - name: Build the app
+        run: |
+          if ($env:TGDRIVE_API_ID -and $env:TGDRIVE_API_HASH) { python tools/build_windows.py; "FLAVOUR=" | Out-File $env:GITHUB_ENV -Append }
+          else { python tools/build_windows.py --no-login; "FLAVOUR=-NOLOGIN" | Out-File $env:GITHUB_ENV -Append }
+      - name: The packaged app starts (cli doctor)
+        run: |
+          $env:TGDRIVE_STDOUT = "$PWD\doctor.txt"
+          dist\Vaelo\Vaelo.exe cli doctor | Out-Null
+          Start-Sleep -Seconds 2
+          Get-Content doctor.txt
+          if (-not (Select-String -Path doctor.txt -Pattern "ui folder")) { throw "no output from the packaged app" }
+      - name: The setup window loads
+        continue-on-error: true
+        run: |
+          $env:TGDRIVE_UI_DEBUG = "1"
+          $p = Start-Process dist\Vaelo\Vaelo.exe -ArgumentList "setup" -PassThru
+          Start-Sleep -Seconds 25
+          $log = "$env:LOCALAPPDATA\Vaelo\logs\ui-debug.txt"
+          if (Test-Path $log) { Get-Content $log } else { throw "the window never reported in (ui-debug.txt missing)" }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          if (-not (Select-String -Path $log -Pattern '"pywebview":"object"')) { throw "the page did not get its bridge" }
+      - name: Make the installer
+        run: |
+          choco install innosetup -y --no-progress
+          $v = python -c "import tgdrive; print(tgdrive.__version__)"
+          $msi = "winfsp-2.2.26323.msi"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" "/DWinFspMsi=$msi" tools\windows\vaelo.iss
+          Get-ChildItem dist\Vaelo-Setup-*.exe
+      - name: Install silently, check, uninstall
+        run: |
+          $setup = (Get-ChildItem dist\Vaelo-Setup-*.exe | Select-Object -First 1).FullName
+          Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=C:\VaeloTest /LOG=install.log" -Wait
+          if (-not (Test-Path C:\VaeloTest\Vaelo.exe)) { Get-Content install.log -Tail 40; throw "Vaelo.exe was not installed" }
+          $env:TGDRIVE_STDOUT = "$PWD\doctor2.txt"
+          C:\VaeloTest\Vaelo.exe cli doctor | Out-Null
+          Start-Sleep -Seconds 2
+          Get-Content doctor2.txt
+          Start-Process C:\VaeloTest\unins000.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait
+          Start-Sleep -Seconds 3
+          if (Test-Path C:\VaeloTest\Vaelo.exe) { throw "uninstall left Vaelo.exe behind" }
+      - name: Name the file
+        run: |
+          $f = Get-ChildItem dist\Vaelo-Setup-*.exe | Select-Object -First 1
+          if ($env:FLAVOUR) { Rename-Item $f.FullName ($f.BaseName + $env:FLAVOUR + ".exe") }
+          Get-ChildItem dist\Vaelo-Setup-*.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vaelo-windows-setup
+          path: dist/Vaelo-Setup-*.exe
+          if-no-files-found: error

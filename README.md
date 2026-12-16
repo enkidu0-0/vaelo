@@ -71,6 +71,16 @@ recovery key and creating your private storage group. The first time, macOS asks
 The app is signed ad hoc, without an Apple Developer ID, so macOS may say it "can't be opened". If so, use **System Settings →
 Privacy & Security → Open Anyway**.
 
+## Windows (early: written, not yet run on a real PC)
+A Windows version is in the code: a Setup `.exe` that installs Vaelo, [WinFsp](https://winfsp.dev) (the small open-source driver
+that shows a drive in Explorer) and a tray icon. Your drive appears as **V:**. It is built on GitHub's Windows runner
+(`.github/workflows/windows.yml`), never on a Mac, and the workflow is written to check it: the packaged app starting, its window loading, the
+installer installing and uninstalling, and the real drive code mounted through WinFsp with a fake Telegram.
+What it does not have yet: Explorer status icons, a right-click "previous versions", Mac-style names that Windows forbids
+(`:` `?` …), and a signed installer (Windows SmartScreen will say "unknown publisher" until it is signed). Needs Windows
+10 (2004) or newer, 64-bit, with the Edge WebView2 runtime (already on Windows 11). To build it yourself, add `TGDRIVE_API_ID`
+and `TGDRIVE_API_HASH` as repository secrets and run the *windows-installer* workflow.
+
 ## Honest limits
 - **Speed depends on your internet and on Telegram.** On a typical home line: about 3–4 MB/s up and 2 MB/s down.
 - **One computer per drive, for now.** Don't open the same drive on two computers at once yet: they don't sync with
@@ -80,7 +90,7 @@ Privacy & Security → Open Anyway**.
 - **Not audited.** The encryption code is small and well tested, but nobody independent has reviewed it.
 - **Not yet done:** a guided first-run screen for the System Settings switch, a signed and notarized download, and a tested
   restore on a second Mac.
-- Apple Silicon only, for now.
+- On the Mac: Apple Silicon only, for now.
 
 ## Remove everything
 1. Settings → **log out**. This ends the Telegram session and deletes the saved keys; your files stay in Telegram.

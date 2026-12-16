@@ -7,6 +7,7 @@ An alias would not work: Finder draws aliases to network volumes with the volume
 import plistlib
 import shlex
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -18,7 +19,17 @@ def _icon_path() -> Path:
     return resource_dir() / "img" / "AppIcon.icns"
 
 
+def _win_open(target) -> None:
+    """Windows: open a file or folder with its usual app (Explorer for folders)."""
+    import os
+    os.startfile(str(target))
+
+
 def create(dest_dir=None, name: str = "Vaelo") -> Path:
+    if sys.platform == "win32":                 # a .url file opens the drive and shows our icon (the installer adds the real shortcuts)
+        dest = Path(dest_dir or Path.home() / "Desktop") / f"{name}.url"
+        dest.write_text(f"[InternetShortcut]\nURL={paths.MOUNT_POINT.as_uri()}\n")
+        return dest
     dest = Path(dest_dir or Path.home() / "Desktop") / f"{name}.fileloc"
     with open(dest, "wb") as f:
         plistlib.dump({"URL": paths.MOUNT_POINT.resolve().as_uri() + "/"}, f, fmt=plistlib.FMT_XML)
@@ -44,12 +55,17 @@ def _via_launchd(cmd: str, label: str) -> None:
 def open_versions_window(node_id: int) -> None:
     """The Vaelo window on one file's previous versions (asked for by Finder's right-click menu, via the engine)."""
     from . import service
+    if sys.platform == "win32":
+        subprocess.Popen(service.program_args("setup", "--page", f"versions:{int(node_id)}"), close_fds=True)
+        return
     args = " ".join(shlex.quote(a) for a in service.program_args("setup", "--page", f"versions:{int(node_id)}"))
     _via_launchd(args, f"app.vaelo.versions.{int(time.time() * 1000)}")
 
 
 def open_file(path) -> None:
     """Open a file in its usual app (a read-only copy of an earlier version)."""
+    if sys.platform == "win32":
+        return _win_open(path)
     _via_launchd(f"/usr/bin/open {shlex.quote(str(path))}", f"app.vaelo.openfile.{int(time.time() * 1000)}")
 
 
@@ -61,8 +77,19 @@ def open_drive() -> None:
     and "open my drive" did nothing. The same `open` started by launchd itself works at once. So we ask launchd to run it
     (`launchctl submit`), and the one-shot job removes itself afterwards."""
     from . import nativedrive
+    if sys.platform == "win32":
+        return _win_open(_win_mount())
     target = nativedrive.drive_path() or paths.MOUNT_POINT          # the native drive when it is switched on, else the FUSE mount
     label = f"app.vaelo.open.{int(time.time() * 1000)}"
     cmd = f"/usr/bin/open {shlex.quote(str(target))}; /bin/launchctl remove {label}"
     subprocess.Popen(["/bin/launchctl", "submit", "-l", label, "--", "/bin/sh", "-c", cmd],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def _win_mount() -> Path:
+    """The drive letter the running drive really got (it writes it into status.json), else the default one."""
+    try:
+        import json
+        return Path(json.loads(paths.STATUS_PATH.read_text()).get("mount") or paths.MOUNT_POINT)
+    except (OSError, ValueError):
+        return paths.MOUNT_POINT
