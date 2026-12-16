@@ -11,6 +11,7 @@ import logging
 import os
 import shutil
 import threading
+import time
 from pathlib import Path
 
 from . import crypto
@@ -44,10 +45,16 @@ class ChunkCache:
 
     def get(self, msg_id: int, idx: int):
         p = self._path(msg_id, idx)
-        try:
-            data = p.read_bytes()
-        except FileNotFoundError:
-            return None
+        for _ in range(100):
+            try:
+                data = p.read_bytes()
+                break
+            except FileNotFoundError:
+                return None
+            except PermissionError:                       # Windows: another thread is putting this chunk in place right now
+                time.sleep(0.01)
+        else:
+            return None                                   # still not readable: fetch it again
         try:
             os.utime(p)                                   # touch -> LRU
         except OSError:
@@ -61,7 +68,13 @@ class ChunkCache:
         tmp.write_bytes(data)
         with self._mu:
             old = p.stat().st_size if p.exists() else 0
-            os.replace(tmp, p)                            # never a half-written chunk
+            try:
+                os.replace(tmp, p)                        # never a half-written chunk
+            except PermissionError:
+                if not p.exists():
+                    raise
+                tmp.unlink(missing_ok=True)               # Windows: a reader has this chunk open, so it is already there
+                return
             self._size += len(data) - old
             self._puts += 1
             due = self._puts % EVICT_EVERY == 0 or self._size > self.max_bytes * 1.2

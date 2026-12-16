@@ -73,3 +73,28 @@ def test_setup_page_address_has_no_query_on_windows(monkeypatch):
     assert "?" not in setup_app.page_url() and setup_app.page_url().endswith("index.html#app=1")
     monkeypatch.setattr(paths, "IS_WIN", False)
     assert setup_app.page_url().startswith("file://") and setup_app.page_url().endswith("index.html?app=1")
+
+
+def test_a_chunk_being_written_by_another_thread_is_waited_for(tmp_path, monkeypatch):
+    """What Windows does while a file is being put in place: opening it says 'permission denied' for a moment."""
+    from pathlib import Path
+    from tgdrive.cache import ChunkCache
+    cache = ChunkCache(tmp_path / "c", None, 10**9, prefetch=0)
+    cache.put(1, 0, b"chunk")
+    real, denied = Path.read_bytes, [3]
+
+    def busy(self):
+        if denied[0]:
+            denied[0] -= 1
+            raise PermissionError("busy")
+        return real(self)
+    monkeypatch.setattr(Path, "read_bytes", busy)
+    assert cache.get(1, 0) == b"chunk" and denied[0] == 0
+    real_replace = os.replace
+
+    def held_open(src, dst):
+        raise PermissionError("held open")
+    monkeypatch.setattr(os, "replace", held_open)
+    cache.put(1, 0, b"chunk")                                # already there: no error, no leftover file
+    monkeypatch.setattr(os, "replace", real_replace)
+    assert [f.name for f in (tmp_path / "c" / "1").iterdir()] == ["0"]
