@@ -169,6 +169,7 @@ const PAGES = {
     <p class="sub">the key you saved when you first set up vaelo. it's 13 groups of 4 letters and numbers.</p>
     <div class="body"><div class="pw" style="width:100%"><input id="rk" placeholder="K7QF-2M9X-4DLP-…" autocomplete="off" spellcheck="false" style="font-family:var(--mono);font-size:15px;text-transform:uppercase"></div><div class="err" id="err"></div>
       <div style="margin-top:14px;font-size:15px;color:var(--ink)">don't have it? <button class="link" id="fresh">start a new drive instead</button> &nbsp;·&nbsp; <button class="link" id="back">back</button></div></div>
+    ${document.documentElement.dataset.os === "windows" ? `<div class="note" style="margin-top:14px">${I.info}<span>one computer per drive for now. still logged in on a mac? log out there first, or the drive can be damaged.</span></div>` : ""}
     <div class="spacer"></div><div class="cta"><button class="btn" id="cont">restore my drive</button></div>`,
     init: (p) => {
       const rk = $("#rk", p), cont = $("#cont", p); setTimeout(() => rk.focus(), 250);

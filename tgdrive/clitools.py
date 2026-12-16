@@ -120,9 +120,35 @@ def doctor() -> int:
             ("set up (Credential Manager)" if win else "set up (Keychain)", keystore.is_set_up()),
             ("background service loaded", service.is_loaded()), ("mount point", paths.MOUNT_POINT),
             ("app data", paths.APP_SUPPORT)]
+    if win:                                                   # the pieces a packaged Windows build can silently miss
+        rows += _windows_pieces()
     for k, v in rows:
         print(f"{k:28s} {v}")
     return 0
+
+
+def _windows_pieces() -> list:
+    def piece(load):
+        try:
+            return load()
+        except Exception as e:
+            return f"MISSING ({type(e).__name__}: {e})"
+
+    def store():
+        import keyring
+        return type(keyring.get_keyring()).__name__            # WinVaultKeyring = Windows Credential Manager
+
+    def drive():
+        import mfusepy                                          # noqa: F401  (loading it also loads the WinFsp DLL)
+        return "ok"
+
+    def tray():
+        import pystray                                          # noqa: F401
+        from . import tray_win
+        tray_win.make_icon("green")
+        return "ok"
+
+    return [("password store", piece(store)), ("drive library", piece(drive)), ("tray library", piece(tray))]
 
 
 def service_cmd(action: str) -> int:

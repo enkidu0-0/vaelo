@@ -40,6 +40,9 @@ jobs:
       - name: The real background process, started and stopped like the tray does
         if: ${{ !cancelled() }}
         run: python tools/ci_report.py run "background process" python -u tools/winfsp_daemon_check.py
+      - name: The tray icon starts and closes when asked
+        if: ${{ !cancelled() }}
+        run: python tools/ci_report.py run "tray icon" python -u tools/windows_tray_check.py
       - name: Unit tests
         if: ${{ !cancelled() }}
         timeout-minutes: 10
@@ -57,6 +60,17 @@ jobs:
           Start-Sleep -Seconds 2
           python tools/ci_report.py file "packaged app, cli doctor" doctor.txt
           if (-not (Select-String -Path doctor.txt -Pattern "ui folder")) { throw "no output from the packaged app" }
+          foreach ($want in "password store\s+WinVaultKeyring", "drive library\s+ok", "tray library\s+ok") {
+            if (-not (Select-String -Path doctor.txt -Pattern $want)) { throw "packaged app check failed: $want" }
+          }
+      - name: The packaged background process stops by itself when nothing is set up
+        if: ${{ !cancelled() }}
+        run: |
+          $p = Start-Process dist\Vaelo\Vaelo.exe -ArgumentList "daemon" -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "the packaged background process did not exit" }
+          $st = Get-Content "$env:LOCALAPPDATA\Vaelo\status.json" -Raw
+          Write-Host $st
+          if ($p.ExitCode -ne 0 -or $st -notmatch '"not_set_up"') { throw "expected exit 0 and not_set_up, got exit $($p.ExitCode)" }
       - name: The setup window loads
         if: ${{ !cancelled() }}
         run: |

@@ -80,7 +80,7 @@ installs and uninstalls. Logging in with a real Telegram account on Windows has 
 What it does not have yet: Explorer status icons, a right-click "previous versions", Mac-style names that Windows forbids
 (`:` `?` …), and a signed installer (Windows SmartScreen will say "unknown publisher" until it is signed). Needs Windows
 10 (2004) or newer, 64-bit, with the Edge WebView2 runtime (already on Windows 11). To build it yourself, add `TGDRIVE_API_ID`
-and `TGDRIVE_API_HASH` as repository secrets and run the *windows-installer* workflow.
+and `TGDRIVE_API_HASH` as repository secrets and push to the `windows` branch (or re-run its last *windows-installer* run).
 
 ## Honest limits
 - **Speed depends on your internet and on Telegram.** On a typical home line: about 3–4 MB/s up and 2 MB/s down.
