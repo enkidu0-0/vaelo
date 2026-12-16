@@ -50,6 +50,14 @@ def resource_dir() -> Path:
     return base / "tgdrive" / "ui"
 
 
+def page_url() -> str:
+    """The address of the setup window's page. "app=1" tells the page to wait for the real program instead of its mock."""
+    index = resource_dir() / "index.html"
+    if paths.IS_WIN:            # Windows reads "?app=1" in a file:// address as part of the file name ("File not found"), so
+        return str(index) + "#app=1"    # hand over a plain path (the webview then serves it from this computer) and use "#"
+    return index.as_uri() + "?app=1"
+
+
 def _fmt_date(d) -> str:
     try:
         return d.strftime("%d %b %Y").lower().lstrip("0")
@@ -682,7 +690,7 @@ def run(page: str = "welcome") -> int:
     import webview
     paths.ensure_dirs()
     api = SetupApi(page)
-    url = (resource_dir() / "index.html").as_uri() + "?app=1"
+    url = page_url()
     win = webview.create_window("vaelo", url=url, js_api=api, width=520, height=540 + (39 if paths.IS_WIN else 0), resizable=False,
                                 background_color="#1E1E20" if _system_is_dark() else "#FFFFFF", text_select=False)
     api._bind(win)

@@ -46,9 +46,14 @@ def run_daemon() -> int:
     return daemon.run()
 
 
+DAEMON_LOG = []                                                   # filled by controller(), shown when a step fails
+
+
 def check(ok: bool, what: str) -> None:
     print(("ok    " if ok else "FAIL  ") + what, flush=True)
     if not ok:
+        for path in DAEMON_LOG:
+            print("--- end of the drive process's output ---\n" + Path(path).read_text(errors="replace")[-2500:], flush=True)
         raise SystemExit(1)
 
 
@@ -58,6 +63,7 @@ def controller() -> int:
     letter = str(paths.MOUNT_POINT)
     check(not service_win.daemon_running(), "no drive process before we start one")
     log = open(Path(os.environ["LOCALAPPDATA"]) / "daemon-check.log", "wb")
+    DAEMON_LOG.append(log.name)
     proc = subprocess.Popen([sys.executable, __file__, "daemon"], env=os.environ, stdout=log, stderr=log)
     state = None
     for _ in range(120):
@@ -69,8 +75,6 @@ def controller() -> int:
         if state == "mounted" or proc.poll() is not None:
             break
         time.sleep(0.5)
-    if state != "mounted":
-        print(open(log.name, errors="replace").read()[-3000:])
     check(state == "mounted", f"the drive process reaches 'mounted' (state: {state})")
     check(os.path.exists(letter), f"the drive letter {letter} exists")
     check(service_win.daemon_running(), "service_win sees the drive process (process lock)")

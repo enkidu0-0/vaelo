@@ -60,7 +60,6 @@ jobs:
           if (-not (Select-String -Path doctor.txt -Pattern "ui folder")) { throw "no output from the packaged app" }
       - name: The setup window loads
         if: ${{ !cancelled() }}
-        continue-on-error: true
         run: |
           $env:TGDRIVE_UI_DEBUG = "1"
           $p = Start-Process dist\Vaelo\Vaelo.exe -ArgumentList "setup" -PassThru
@@ -70,6 +69,7 @@ jobs:
           if (-not (Test-Path $log)) { throw "the window never reported in (ui-debug.txt missing)" }
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
           if (-not (Select-String -Path $log -Pattern '"pywebview":"object"')) { throw "the page did not get its bridge" }
+          if (-not (Select-String -Path $log -Pattern 'your files')) { throw "the window did not show the welcome page" }
       - name: Make the installer
         if: ${{ !cancelled() }}
         run: |

@@ -65,3 +65,11 @@ def test_winfsp_installer_says_so_when_its_msi_is_missing(monkeypatch):
 def test_junk_names_include_windows_thumbnails():
     from tgdrive.fs import is_junk
     assert is_junk("Thumbs.db") and is_junk("desktop.ini") and is_junk(".DS_Store") and not is_junk("report.pdf")
+
+
+def test_setup_page_address_has_no_query_on_windows(monkeypatch):
+    from tgdrive import paths, setup_app
+    monkeypatch.setattr(paths, "IS_WIN", True)
+    assert "?" not in setup_app.page_url() and setup_app.page_url().endswith("index.html#app=1")
+    monkeypatch.setattr(paths, "IS_WIN", False)
+    assert setup_app.page_url().startswith("file://") and setup_app.page_url().endswith("index.html?app=1")

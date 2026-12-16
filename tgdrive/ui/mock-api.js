@@ -2,7 +2,7 @@
    Lets every screen and state be exercised without Telegram. Control it with URL params:
    ?preview=1 (draw window chrome + shadow) &page=<name> &mock=<scenario> */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const Q = new URLSearchParams(location.search);
+const Q = new URLSearchParams(location.search || location.hash.slice(1));   // "?a=1"; on Windows it arrives as "#a=1" (see setup_app.page_url)
 const MockAPI = (() => {
   let fuse = { phase: "idle", done: 0, total: 25.7, message: "" }, timer = null, steps = null;
   let trash = [{ id: 1, name: "holiday/IMG_0042.jpg", size: 3400000, when: "19 nov 14:50", folder: false }, { id: 2, name: "old notes.txt", size: 2100, when: "18 nov 20:12", folder: false }];

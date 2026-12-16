@@ -147,10 +147,15 @@ def run() -> int:
             log.info("stop requested: shutting down")
             stopping.set()
             status.set("stopping")
-            if cleanup_ref:
-                cleanup_ref[0]()
-            status.set("stopped")
-            os._exit(0)
+            try:
+                if cleanup_ref:
+                    cleanup_ref[0]()
+                status.extra = lambda: {}             # what the status reported on is closed now
+                status.set("stopped")
+            except Exception:
+                log.exception("shutting down")
+            finally:
+                os._exit(0)                           # whatever happened above, the process must end
         threading.Thread(target=stop_thread, daemon=True, name="stop-request").start()
     else:
         # Block SIGTERM/SIGINT in EVERY thread, then take them on one dedicated thread: Python signal handlers
