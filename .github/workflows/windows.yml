@@ -61,10 +61,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           $env:TGDRIVE_UI_DEBUG = "1"
+          $env:TGDRIVE_STDOUT = "$PWD\setup-output.txt"
           $p = Start-Process dist\Vaelo\Vaelo.exe -ArgumentList "setup" -PassThru
-          Start-Sleep -Seconds 25
+          Start-Sleep -Seconds 45
           $log = "$env:LOCALAPPDATA\Vaelo\logs\ui-debug.txt"
           python tools/ci_report.py file "setup window" $log
+          python tools/ci_report.py file "setup window output" setup-output.txt
           if (-not (Test-Path $log)) { throw "the window never reported in (ui-debug.txt missing)" }
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
           if (-not (Select-String -Path $log -Pattern '"pywebview":"object"')) { throw "the page did not get its bridge" }

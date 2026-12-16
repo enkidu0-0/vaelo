@@ -701,12 +701,17 @@ def run(page: str = "welcome") -> int:
         if api._page in ("versions", "import"):
             _bring_to_front(win)
         if os.environ.get("TGDRIVE_UI_DEBUG"):                              # diagnostics: what did the page load / do?
-            time.sleep(6)
             probe = ("JSON.stringify({ready: document.readyState, pywebview: typeof window.pywebview, errors: window.__errs, "
-                     "page: (window.S && S.current), text: document.body.innerText.slice(0, 300)})")
+                     "address: location.href.slice(-40), text: document.body.innerText.slice(0, 300), html: document.body.innerHTML.length})")
             out = []
             try:
-                out.append(win.evaluate_js(probe))
+                started = time.time()
+                while True:                                   # a cold first start of the webview can take a while
+                    time.sleep(2)
+                    seen = win.evaluate_js(probe)
+                    if (seen and '"text":""' not in seen) or time.time() - started > 30:
+                        break
+                out.append(f"after {time.time() - started:.0f} s: {seen}")
                 script = os.environ.get("TGDRIVE_UI_DEBUG_JS")
                 if script:
                     win.evaluate_js(script)
